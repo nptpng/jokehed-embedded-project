@@ -1,0 +1,37 @@
+# ---- Secrets: NEVER push these ----
+config.h
+**/config.h
+.env
+**/.env
+*.pem
+*.key
+mosquitto_passwd
+passwd
+
+# ---- Camera frames and user photos: NEVER push ----
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.mp4
+*.mov
+# Screenshots of the dashboard and diagrams are allowed:
+!dashboard/screenshots/*.png
+!docs/**/*.png
+
+# ---- Build and tool files ----
+.pio/
+.vscode/
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.pt
+*.onnx
+*.log
+!docs/metrics/*.log
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
