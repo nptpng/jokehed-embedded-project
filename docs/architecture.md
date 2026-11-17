@@ -1,0 +1,81 @@
+# DayDial — System architecture
+
+Owner: Pornpipat Onchum · v1.3 · 17 Nov 2026
+Message details (topics, JSON, rules): [`message-format.md`](message-format.md) · Step-by-step flow: [`data-flow.md`](data-flow.md) ·
+Why we changed from the proposal: [`change-esp32-cam.md`](change-esp32-cam.md)
+
+## Block diagram
+
+```mermaid
+flowchart LR
+    subgraph bed["Bed"]
+        bed1["bed1 · ESP32<br/>KY-002 vibration · KY-032 IR<br/>shower button"]
+    end
+    subgraph clock["Clock box on the desk"]
+        cam1["cam1 · ESP32-CAM<br/>OV2640 camera"]
+        gw1["gw1 · ESP32<br/>KY-018 LDR · HC-SR04 ultrasonic<br/>rules + timer (C++)"]
+        servo["SG90 servo dial<br/>6 groups"]
+        ui["Privacy button · RGB LED"]
+    end
+    subgraph laptop["Laptop (room Wi-Fi, fixed IP)"]
+        yolo["yolo_bridge.py<br/>YOLOv8n COCO"]
+        broker["Mosquitto :1883<br/>user/pass, QoS 1"]
+        pc["pc_watcher.py<br/>app category + phone ping"]
+        bot["telegram_bot.py"]
+    end
+    cloud["NETPIE2020<br/>Shadow + Feed"]
+    dash["NETPIE dashboard"]
+    phone["User's phone · Telegram"]
+
+    bed1 -->|daydial/node/bed1| broker
+    bed1 -.->|ESP-NOW backup| gw1
+    cam1 -->|HTTP /capture JPEG, every 5 s, room only| yolo
+    yolo -->|daydial/node/cam1 labels| broker
+    pc -->|daydial/pc/pc1| broker
+    bot -->|daydial/gw/cmd| broker
+    broker --> gw1
+    gw1 -->|daydial/gw/alert| broker
+    broker --> bot
+    bot --> phone
+    gw1 --> servo
+    ui --> gw1
+    gw1 -->|MQTT over TLS: @shadow/data/update, @msg/daydial/event| cloud
+    cloud --> dash
+```
+
+## Parts and owners
+
+| Part | Hardware / program | Does | Owner |
+|---|---|---|---|
+| bed1 | ESP32 DevKit, KY-002 (GPIO 27), KY-032 (GPIO 26), shower button (GPIO 25) | Sends `vib`, `on_bed`, `btn` every 5 s and at once on a change. FreeRTOS + ISR, ring buffer, OTA | Mewatee |
+| cam1 | ESP32-CAM AI-Thinker (OV2640), 5 V 2 A | Serves one VGA JPEG at `/capture`. Camera only, frames stay in the room network | Mewatee (+ Phonlaphat) |
+| Laptop | Mosquitto, `yolo_bridge.py`, `pc_watcher.py`, `telegram_bot.py` | Broker; YOLO → labels (frame deleted at once); app category + outside status; Telegram | Phonlaphat / Pornpipat / Narawin |
+| gw1 | ESP32 DevKit, KY-018 (GPIO 34), HC-SR04 (TRIG 5, ECHO 18 via 1k/2k), SG90 (GPIO 13), privacy button (GPIO 25), RGB LED (26/27/14) | Combines all inputs, runs `rules.*`, moves the dial, sends state/events to NETPIE, buffers in LittleFS, sends alerts | Phonlaphat (IO, cloud) · Pornpipat (rules, button, LED) |
+| Cloud | NETPIE2020 Shadow + Feed, dashboard | Keeps raw data and events; shows today's 6-group totals, timeline, device status | Phonlaphat / Narawin |
+
+Sensor types (M1): LDR, ultrasonic (gw1) · vibration, IR (bed1) · camera (cam1) = **exactly 5**.
+
+## Where the decision is made
+
+- **AI (M4):** YOLOv8n on the laptop turns a frame into labels. The ESP32 cannot run YOLO.
+- **Real-time decision:** `firmware/gateway/src/rules.*` on gw1 combines labels + bed1 + pc1 + its own LDR/ultrasonic,
+  changes activity when 4 of the last 5 results agree, ignores activities < 1 min, and moves the servo at once
+  (PWM off after 1 s). The laptop never moves the dial; it only sends labels and categories.
+- **Timer:** gw1 closes one event per activity (`start`, `end`, `duration_s`), back-dates sleep, keeps today's totals.
+
+## Failure behaviour
+
+| Failure | What still works |
+|---|---|
+| Laptop off / asleep | No YOLO, broker, pc1 or bot. gw1 keeps the dial and timer: desk activities → other/unknown, bed rules keep running from bed1 over ESP-NOW, events go to NETPIE (or LittleFS) |
+| Internet down | gw1 writes events to LittleFS, sends them in order after reconnect (delete after PUBACK) |
+| bed1 Wi-Fi down | bed1 keeps a ring buffer and replays by `seq`; gw1 de-duplicates by (`node_id`, `boot_id`, `seq`) |
+| cam1 offline | Labels go stale after 15 s; gw1 uses ultrasonic + pc1 |
+| Privacy on | Labels ignored, time counted as other/private, LED amber |
+
+## Network
+
+- Room Wi-Fi (2.4 GHz, fixed channel) or a phone hotspot on demo day. University Wi-Fi does not work with ESP32.
+- Inside the room: MQTT 3.1.1, QoS 1, Mosquitto with username/password, no anonymous access.
+- To the cloud: only gw1, MQTT over TLS to NETPIE (port 8883 or 1884 — confirmed by Phonlaphat's TLS test).
+- Camera frames never leave the room network and are never stored.
