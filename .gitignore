@@ -1,12 +1,18 @@
 # ---- Secrets: NEVER push these ----
 config.h
 **/config.h
+config.gateway
+config.laptop
+*.gateway
+*.laptop
+*.env
 .env
 **/.env
 *.pem
 *.key
 mosquitto_passwd
 passwd
+secrets.*
 
 # ---- Camera frames and user photos: NEVER push ----
 *.jpg
