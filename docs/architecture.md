@@ -1,6 +1,6 @@
 # DayDial — System architecture
 
-Owner: Pornpipat Onchum · v1.3 · 17 Nov 2026
+Owner: Pornpipat Onchum · v1.4 · 17 Nov 2026
 Message details (topics, JSON, rules): [`message-format.md`](message-format.md) · Step-by-step flow: [`data-flow.md`](data-flow.md) ·
 Why we changed from the proposal: [`change-esp32-cam.md`](change-esp32-cam.md)
 
@@ -34,8 +34,9 @@ flowchart LR
     pc -->|daydial/pc/pc1| broker
     bot -->|daydial/gw/cmd| broker
     broker --> gw1
-    gw1 -->|daydial/gw/alert| broker
+    gw1 -->|daydial/gw/alert, daydial/gw/privacy| broker
     broker --> bot
+    broker -->|daydial/gw/privacy: stop /capture| yolo
     bot --> phone
     gw1 --> servo
     ui --> gw1
@@ -68,14 +69,16 @@ Sensor types (M1): LDR, ultrasonic (gw1) · vibration, IR (bed1) · camera (cam1
 | Failure | What still works |
 |---|---|
 | Laptop off / asleep | No YOLO, broker, pc1 or bot. gw1 keeps the dial and timer: desk activities → other/unknown, bed rules keep running from bed1 over ESP-NOW, events go to NETPIE (or LittleFS) |
-| Internet down | gw1 writes events to LittleFS, sends them in order after reconnect (delete after PUBACK) |
+| Internet down | Dial and timer keep working. gw1 queues closed events in LittleFS. On reconnect: current Shadow first, then queued events oldest → newest with their original times (delete after PUBACK) |
 | bed1 Wi-Fi down | bed1 keeps a ring buffer and replays by `seq`; gw1 de-duplicates by (`node_id`, `boot_id`, `seq`) |
 | cam1 offline | Labels go stale after 15 s; gw1 uses ultrasonic + pc1 |
-| Privacy on | Labels ignored, time counted as other/private, LED amber |
+| Privacy on | gw1 publishes `daydial/gw/privacy` (retained) → yolo_bridge stops calling `/capture`; labels ignored, time counted as other/private, LED amber. Private has the highest rule priority |
 
 ## Network
 
 - Room Wi-Fi (2.4 GHz, fixed channel) or a phone hotspot on demo day. University Wi-Fi does not work with ESP32.
 - Inside the room: MQTT 3.1.1, QoS 1, Mosquitto with username/password, no anonymous access.
-- To the cloud: only gw1, MQTT over TLS to NETPIE (port 8883 or 1884 — confirmed by Phonlaphat's TLS test).
+- gw1 keeps two MQTT clients: **one TLS** to NETPIE and **one plain** to Mosquitto in the room. Both use a 1024-byte buffer.
+- NETPIE port: 8883 or 1884 — not locked until Phonlaphat's TLS test passes on the board.
+- Reconnects never block the main loop: sensors, rules and the servo keep running while gw1 retries every 5 s.
 - Camera frames never leave the room network and are never stored.
