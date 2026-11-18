@@ -88,6 +88,7 @@ Mosquitto ใช้ IP คงที่บนโน้ตบุ๊ก ปิด s
 | `daydial/pc/pc1` | PC watcher → gw1 | category และข้อมูลสถานะนอกห้องจาก ping มือถือ |
 | `daydial/gw/cmd` | Telegram bot → gw1 | เว็บระบุ /private ใช้ช่องนี้ การใช้ช่องเดียวกันสำหรับ /gym และ /class เป็นแบบที่เสนอในข้อ 4 |
 | `daydial/gw/privacy` | gw1 → yolo_bridge (+ bot) | สถานะ private ปัจจุบัน แบบ retained ให้ bridge หยุดดึงภาพจริง ข้อ 4 |
+| `daydial/gw/ack` | gw1 → bed1 (+ PM) | ACK ระดับแอปทุกครั้งที่ gw1 รับ sample ของ bed1: `ack_node`, `ack_boot_id`, `ack_seq` QoS 0 · ดู [rules.md ข้อ 7](rules.md) |
 | `daydial/gw/alert` | gw1 → Telegram bot | เกม/วิดีโอ 90 นาที, นั่ง 60 นาที, อ่านหนังสือในห้องมืด |
 | `@shadow/data/update` | gw1 → NETPIE | กิจกรรมล่าสุด, ค่าแสงที่โต๊ะ (LDR), สถานะโต๊ะ, ข้อมูลดิบ, สถานะอุปกรณ์ และยอดเวลา 6 กลุ่มเมื่อ Dashboard คำนวณเองไม่ได้ |
 | `@msg/daydial/event` | gw1 → NETPIE | ช่วงกิจกรรมที่ปิดแล้ว ใช้กับประวัติ/รายการ event |
@@ -286,6 +287,7 @@ Pornpipat ยืนยันว่า `gw1` ต้องตรวจจับเ
 - โน้ตบุ๊กดับ: ไม่มี labels/pc1 → กิจกรรมที่โต๊ะ = other/unknown แต่กฎเตียงยังทำงาน (ผ่าน ESP-NOW ข้อ 3.1)
 - `tags` array ใน state/event รองรับ `"multitask"` ช่วง private ใช้ group other ส่วน shower เสนอ group other, gym เสนอ group outside และ class เสนอ group study
 - group canonical ใช้ sleep/study/entertainment/eating/outside/other ตาม handoff ที่เติมรายละเอียดสีของเว็บ โดย fun/eat/out ในหน้า Bot เป็นคำเรียกสีที่ map มายัง entertainment/eating/outside หน้าปัดมุม 15/45/75/105/135/165 องศา
+- **implement แล้ว 18 พ.ย.** ใน `firmware/gateway/src/rules.*` (unit test 23 ข้อ) รายละเอียดที่ตัดสินเพิ่ม (act_code, ถ้วยข้างคอม, nap, held event, alert) อยู่ใน [docs/rules.md](rules.md)
 - ตารางกิจกรรมเต็มอยู่ใน README ของ repo ใช้เป็นต้นฉบับของ `rules.*`:
 
 | กิจกรรม | กฎ |
@@ -405,6 +407,8 @@ Pornpipat ยืนยันว่า `gw1` ต้องตรวจจับเ
 `event_id` และ `event_rev` เดิมตอน retry พร้อม `tags` เมื่อแก้ช่วงที่เผยแพร่แล้วจาก sleep backdate ให้เพิ่ม event_rev ของ event_id เดิม consumer upsert ด้วย revision สูงสุดและคำนวณยอดใหม่ เวอร์ชันเก่ายังคงเป็นหลักฐานแต่ไม่ถูกบวกซ้ำ สำหรับระบบที่ส่ง event เดียวกันขึ้น local/cloud ให้คง identity เดิม
 
 Phonlaphat ต้องตั้ง Feed/การเก็บ event ให้ Narawin อ่านประวัติหลัง reload ได้ ข้อเสนอต่อเชื่อมที่ใช้กับ NETPIE คือเขียน field ของ event ปิดแล้ว (`event_id`, `event_rev`, `activity`, `group`, `tags_json`, `start`, `end`) ใน Shadow namespace `last_event` โดย tags_json เป็น JSON array ที่ serialize เป็น String และตั้ง Datatag สำหรับ field ที่เกี่ยวข้องด้วย timestamp ของการปิด event การแก้ event ย้อนหลังใช้เวลาที่ส่ง revision ใหม่เป็นจุดบันทึกและคง start/end เดิมที่แก้ไว้ใน payload โดยไม่เขียนทับ activity ปัจจุบัน Dashboard ประกอบประวัติจากจุดเวลาเดิมและเลือก event_rev สูงสุดต่อ event_id ขั้นนี้ต้องทดสอบการดึงจริงใน Feed รวมถึง event หลายอันที่ใกล้กัน ก่อนรับงาน timeline
+
+**ล็อกรูปแบบแล้ว 18 พ.ย.:** `last_event` มี `act_code`/`group_code`/`multitask`/`event_no` เป็นตัวเลขให้ Datatag · `timestamp` = end (rev 1) หรือเวลาส่ง (rev > 1) · ส่งคู่กับ `@msg/daydial/event` ต้องได้ PUBACK ทั้งคู่ · ดู [docs/rules.md ข้อ 6](rules.md)
 
 gw1 บันทึกสถานะปัจจุบันและ `today_min` ลง LittleFS ทุก 60 วินาที เพื่อให้รีบูตกลางวันแล้วยอดไม่หาย ยอด `today_min` คำนวณจากเวลาที่รับรองแล้วรวมช่วงกิจกรรมที่กำลังทำเมื่อยาวอย่างน้อย 1 นาที เพิ่ม active duration เพียงครั้งเดียวแล้วแทนด้วย closed event เมื่อปิด ช่วง unknown ให้แสดงข้อมูลขาดหาย หาก private ให้นับ other ตามเว็บ บันทึกยอดต่อวันเพื่อให้ /week อ่านได้ และแก้ยอดย้อนหลังเมื่อ sleep backdate
 
