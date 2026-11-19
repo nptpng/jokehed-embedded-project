@@ -21,14 +21,12 @@ Visual pages:
 
 ## System in one picture
 ```
-[bed1: ESP32]  vibration + IR obstacle + shower button ───────MQTT──┐
-[cam1: ESP32-CAM] ──JPEG frames (room Wi-Fi only)──► [Laptop]         │
-                                                     YOLOv8n          │
-                                                     Mosquitto ◄──────┘
-                                                     PC script, Telegram bot
-                                                        │ labels (MQTT)
-                                                        ▼
+[bed1: ESP32]  vibration + IR obstacle + shower button
+      │ ESP-NOW (direct radio, ACK + retry) — since 19 Nov, no laptop in this path
+      ▼
 [gw1: ESP32 in the clock]  KY-018 LDR + ultrasonic → rules + timer → servo dial
+      ▲ labels, PC category, /private (MQTT)
+[cam1: ESP32-CAM] ──JPEG (room Wi-Fi only)──► [Laptop: YOLOv8n, Mosquitto, PC script, Telegram bot]
                            └──► NETPIE (TLS) ──► dashboard
                            └──► daydial/gw/alert ──► Telegram bot ──► phone
 ```
@@ -40,7 +38,7 @@ The same picture is in the Gantt page and in the 3D explorer ("Data flow" button
 | Date | What | Penalty if missed |
 |---|---|---|
 | Tue 17 Nov | New message format is locked (Pornpipat) | everyone is blocked |
-| Wed 18 Nov | bed1 → gw1 → NETPIE → dashboard works | — |
+| Wed 18 Nov | bed1 → gw1 → NETPIE → dashboard works | — ✅ done 19 Nov (raw data, ESP-NOW) |
 | Fri 20 Nov 23:59 | Checkpoint video (≤ 2 min) on MyCourseVille (team target: Thu 19 night) | −2 points |
 | Fri 27 Nov | cam1 + YOLO, rules in C++, E1, E2, E4, E5, E6 and enclosure done | — |
 | 28 Nov – 4 Dec | 24 h test (laptop on), real users, metrics | — |
@@ -75,7 +73,7 @@ The laptop has a fixed IP. QoS 1 for all messages. `ts` = Unix time in seconds (
 
 | From → To | Topic | Example payload |
 |---|---|---|
-| bed1 → gw1 (via broker) | `daydial/node/bed1` | `{"node_id":"bed1","seq":1042,"vib":0,"on_bed":1,"btn":0,"ts":1793363400}` |
+| bed1 → gw1 (**ESP-NOW**, gw1 sends ACK) | same JSON as `daydial/node/bed1` | `{"node_id":"bed1","boot_id":"bed-1a2b","seq":1042,"ts":1793363400,"vib":0,"vib_window_s":5,"on_bed":1,"btn":0,"shower_on":false}` |
 | cam1 → laptop | HTTP `http://<cam1-ip>/capture` (JPEG), laptop asks every 5 s | — (frames never leave the room) |
 | laptop → gw1 | `daydial/node/cam1` | `{"node_id":"cam1","seq":311,"labels":[{"c":"person","p":0.91},{"c":"book","p":0.77}],"ts":1793363400}` |
 | pc1 → gw1 | `daydial/pc/pc1` | `{"node_id":"pc1","seq":12,"category":"video","ts":1793363400}` |

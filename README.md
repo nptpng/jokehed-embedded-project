@@ -19,21 +19,32 @@ shows a daily summary on a dashboard and sends Telegram alerts.
 | Pornpipat Onchum | System Architect & Integration | `docs/message-format.md`, `firmware/gateway/rules.*`, `laptop/yolo_bridge.py`, `tools/pc_watcher.py`, `docs/enclosure/` |
 | Napatpong Panpuek | Project Manager & Test Lead | this README, `.gitignore`, `*.example`, `docs/` (plans, tests), `tools/metrics/`, `docs/metrics/` |
 
+## Status (19 Nov)
+
+| Part | State |
+|---|---|
+| bed1 → gw1 (ESP-NOW, ACK + retry) | ✅ works |
+| gw1 → NETPIE (TLS) → dashboard, raw data | ✅ works (checkpoint video shows the vibration sensor) |
+| KY-032 IR on bed1 | ⚠️ not working — check or replace (M1 needs all 5 sensor types) |
+| Rules on gw1 (decide the activity) | ⏳ code merged (`rules.*`), not running on the board yet |
+| Servo, cam1 + YOLO, Telegram bot, enclosure | ⏳ next (week 4) |
+
 ## System
 
 ```
-[bed1: ESP32]  KY-002 vibration + KY-032 IR obstacle + shower button ──────────── MQTT ──┐
-[cam1: ESP32-CAM, in the clock] ── JPEG frames over room Wi-Fi ──► [Laptop]              │
-                                                                   YOLOv8n (yolo_bridge)  │
-                                                                   Mosquitto broker ◄─────┘
-                                                                   PC script (pc1), Telegram bot
-                                                                      │ YOLO labels + PC category (MQTT)
-                                                                      ▼
-[gw1: ESP32, in the clock]  KY-018 LDR + ultrasonic
-   rules + timer (C++) → SG90 servo dial (immediate control)
-   └──► NETPIE (MQTT over TLS) ──► Dashboard          gw1 ──► daydial/gw/alert ──► Telegram bot ──► phone
+[bed1: ESP32]  KY-002 vibration + KY-032 IR obstacle + shower button
+      │ ESP-NOW (direct ESP32 → ESP32 radio, encrypted, ACK + retry; no laptop, no Wi-Fi router)
+      ▼
+[gw1: ESP32, in the clock]  KY-018 LDR + ultrasonic         [cam1: ESP32-CAM] ── JPEG over room Wi-Fi ──► [Laptop]
+   rules + timer (C++) → SG90 servo dial                                                      YOLOv8n (yolo_bridge)
+   ▲                                                                                          PC script (pc1)
+   └──── YOLO labels + PC category + /private (MQTT, Mosquitto on the laptop) ◄──────────────  Telegram bot
+   │
+   └──► NETPIE (MQTT over TLS) ──► Dashboard            gw1 ──► daydial/gw/alert ──► Telegram bot ──► phone
 ```
 
+- **bed1 talks to gw1 directly with ESP-NOW** (changed 18–19 Nov). It does not use the laptop or the room Wi-Fi.
+  Details: `firmware/node/README.md`, `docs/message-format.md` section 3.1.
 - `cam1` is a sensor node (ESP32 = node, OV2640 camera = sensor). It only sends frames inside the room network.
 - YOLO runs on the laptop. Rules + timer run on `gw1`, so the gateway makes the real-time decision and moves the servo.
 - If the laptop is off, `gw1` keeps working: desk activities become "other / unknown", bed rules still work, events are buffered.
@@ -45,14 +56,14 @@ shows a daily summary on a dashboard and sends Telegram alerts.
 |---|---|---|
 | M1 | ≥ 5 sensor types, ≥ 2 on node, ≥ 2 on gateway | gw1: KY-018 LDR, ultrasonic HC-SR04 · bed1: KY-002 vibration, KY-032 IR obstacle · cam1: OV2640 camera. **Exactly 5 types: none may fail.** |
 | M2 | ≥ 1 actuator | SG90 servo dial on gw1 |
-| M3 | Node → gateway link | MQTT over Wi-Fi |
+| M3 | Node → gateway link | bed1 → gw1: ESP-NOW (with ACK) · cam1 → laptop YOLO → gw1: Wi-Fi + MQTT |
 | M4 | AI that controls an actuator or a decision | YOLOv8n (pre-trained COCO, Ultralytics) → labels → rules on gw1 → servo + timer + alerts |
 | M5 | Raw data in the cloud + dashboard | NETPIE2020 |
 | M6 | Notification | Telegram bot |
 | M7 | Safety | Low voltage only; servo stops PWM after 1 s; no unattended Li battery charging |
 | M8 | Public Git repo, commits from every member | This repo. Every member pushes from their own account. |
 
-Engineering depth items: E1 FreeRTOS, E2 interrupts, E4 reliable comms (QoS 1 + LittleFS buffer), E5 TLS to NETPIE, E6 OTA.
+Engineering depth items: E1 FreeRTOS, E2 interrupts, E4 reliable comms (bed1 ESP-NOW ACK + retry + backlog, gw1 LittleFS buffer), E5 TLS to NETPIE, E6 OTA.
 
 ## Activity rules (input for `firmware/gateway/rules.*`)
 
@@ -82,8 +93,12 @@ Dial groups (6): sleep, study/work, entertainment, eating, outside, other.
 {"node_id":"gw1","activity":"reading","start":"2026-10-30T19:00:00+07:00","end":"2026-10-30T20:00:00+07:00"}
 ```
 
-Topics: `daydial/node/bed1`, `daydial/node/cam1`, `daydial/pc/pc1`, `daydial/gw/cmd`, `daydial/gw/alert` (laptop broker);
+bed1 sends the same bed1 JSON to gw1 over **ESP-NOW** (plus `boot_id`, `vib_window_s`, `shower_on`); gw1 answers with an ACK.
+Laptop broker topics: `daydial/node/cam1`, `daydial/pc/pc1`, `daydial/gw/cmd`, `daydial/gw/alert` (`daydial/node/bed1` only if `BED1_USE_MQTT 1`);
 NETPIE `@msg/daydial/event` and `@shadow/data/update`. Every message has `node_id`, `seq` and `ts`.
+
+gw1 pins (from `firmware/gateway/src/main.cpp`): LDR 34 · TRIG 12 · ECHO 14 (1 kΩ/2 kΩ divider) · servo 13 · privacy button 25 ·
+RGB LED R 26 / G 27 / B 33. bed1 pins: KY-002 27 · KY-032 26 · shower button 25. **Phonlaphat: confirm these match your `config.h`.**
 
 ## Repo layout: who pushes what
 
