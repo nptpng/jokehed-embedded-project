@@ -1,16 +1,20 @@
 # docs — plans, design, tests and results
 
+Updated 19 Nov. ✅ done · 🟡 needs a fix · ⏳ not started
+
 | File / folder | Owner | What | When | Status |
 |---|---|---|---|---|
-| `handoff/` | Napatpong | One handoff per member + team README. **Read yours.** | 16 Nov | ✅ |
-| `project-summary.md` | Napatpong | Short Thai overview of the project | 16 Nov | ✅ |
+| `handoff/` | Napatpong | One handoff per member + team README. **Read yours.** | 16 Nov (updated 19 Nov) | ✅ |
+| `project-summary.md` | Napatpong | Short Thai overview of the project | 16 Nov (updated 19 Nov) | ✅ |
 | `parts-list.md` | Napatpong | What to borrow and buy | 16 Nov | ✅ |
-| `data-flow.md` | Napatpong | Step-by-step data flow, topics, owners, failure cases | 16 Nov | ✅ |
+| `data-flow.md` | Napatpong | Step-by-step data flow, topics, owners, failure cases | 19 Nov (ESP-NOW) | ✅ |
 | `change-esp32-cam.md` | Napatpong | Why we changed from the proposal (no Pi, ESP32-CAM, sensors, roles) — for the report | 16 Nov | ✅ |
-| `message-format.md` | Pornpipat | Topics + JSON (v1.4, waiting for team OK) | Tue 17 Nov | 🟡 |
-| `architecture.md` | Pornpipat | Block diagram + explanation (NETPIE port not tested yet) | Tue 17 Nov | 🟡 |
-| `ta-answers.md` | Napatpong | TA answers (cam1 as node, camera path, changes after proposal) | 17 Nov | ⏳ |
-| `test-plan.md` | Napatpong | ≥ 12 cases: normal, edge, failure | 16–19 Nov | ⏳ |
+| `ta-answers.md` | Napatpong | Answers from the course Q&A + what is still open | 19 Nov | ✅ |
+| `message-format.md` | Pornpipat | Topics + JSON v1.4, section 3.1 = bed1 → gw1 over ESP-NOW | 17–18 Nov | 🟡 calls ESP-NOW a "backup"; the code now uses it as the **main** path (`BED1_USE_MQTT 0`) |
+| `architecture.md` | Pornpipat | Block diagram + explanation | 17 Nov | 🟡 diagram shows bed1 → broker as main, ESP-NOW as backup; swap them |
+| `rules.md` | Pornpipat | How `rules.*` decides the activity | 18 Nov | ✅ |
+| `bed1-gw1-espnow.md` | Mewatee / Phonlaphat | ESP-NOW test guide (linked from bed1.ino and espnow_link.h) | 19 Nov | 🟡 **linked but never pushed** |
+| `test-plan.md` | Napatpong | ≥ 12 cases: normal, edge, failure | 16–19 Nov | ⏳ due now |
 | `node-rtos.md` | Mewatee | FreeRTOS task priority table + queue diagram | 21–25 Nov | ⏳ |
 | `enclosure/` | Pornpipat | Clock box files (STL / photos) | 21–27 Nov | ⏳ |
 | `evidence/` | Napatpong | Interview summary + Screen Time (private data removed) | 17 Nov | ⏳ |
