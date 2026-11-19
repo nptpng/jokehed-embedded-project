@@ -27,7 +27,7 @@ run the field test, and put together the report and the videos.
 ## Tasks
 | Dates | Task | Done when |
 |---|---|---|
-| 16–17 Nov | Ask the TA 3 questions: (1) does cam1 count as a physical node for Scalability? (2) is camera → laptop (AI) → gateway OK? (3) are our changes after the proposal (new sensor types, no Pi, role swap) OK without penalty if we explain them in the report? The official PDF only gives "another model of the same sensor type" as the example. | Answers written in the group chat. |
+| 16–17 Nov | Ask the TA 3 questions: (1) does cam1 count as a physical node for Scalability? (2) is camera → laptop (AI) → gateway OK? (3) are our changes after the proposal (new sensor types, no Pi, role swap) OK without penalty if we explain them in the report? The official PDF only gives "another model of the same sensor type" as the example. | (2) and (3) answered by the course Q&A (19 Nov) → `docs/ta-answers.md`. (1) still open: ask the TA. |
 | 15–17 Nov | Create the public GitHub repo, add all 5 members, `.gitignore` + `config.example.*`. Borrow 4 kit sensors (#39, #16, #2, #29; #13 KY-015 is out of stock) and test each one the same day. Buy 2 × ESP32, 1 × ESP32-CAM + MB board, 5 V 2 A adapter, SG90, buttons, RGB LED, wires. | Every member pushed one commit; every member has their parts. |
 | 9–16 Nov | Interview the 5 members. Everyone keeps Screen Time screenshots (7 days). | Evidence in `docs/evidence/` (no private data). |
 | 16–19 Nov | Test plan v1: normal use, edge cases, failures (Wi-Fi off, broker down, **laptop off / asleep**, **cam1 offline**, sensor unplugged, power loss, lens covered). | At least 12 cases in `docs/test-plan.md`. |
@@ -75,6 +75,10 @@ You are the repo admin. You also must have your own commits (M8).
 | Exactly 5 sensor types: one broken sensor = M1 fails (−2) | Test all 4 borrowed sensors on day 1. If one breaks, borrow or buy a new one at once (a DHT11 is cheap and adds a 6th type). |
 | Format not locked on 17 Nov | Ask Pornpipat on Tue. Everyone else is blocked. |
 | New roles: Mewatee and Narawin need time to learn | Pair them with the old owner for 1 day; keep tasks small. |
+| **KY-032 IR on bed1 not working (19 Nov)** → M1 fails (−2) and Q&A Q5 says every sensor must really be used | Check power LED, trimpot, EN jumper, test sketch on GPIO 26. If dead: borrow 1 more (we use 4 of 5) or buy one (~30–50 baht). |
+| Repo is private (19 Nov) → M8 needs a repo open to the internet | History has no secrets. Owner: Settings → Danger Zone → Make public. |
+| Narawin has no commit yet → M8 needs commits from every member | Ask for the first push (dashboard export) this week. |
+| Servo / rules not running yet → M2 and M4 need the actuator driven by the system (Q&A Q13) | Rules (`rules.*`) are merged; Phonlaphat + Pornpipat run them on gw1 in week 4. |
 | Pornpipat overloaded 19–27 Nov (since 17 Nov he owns `yolo_bridge.py` + rules + PC script + enclosure) | Check his progress every 2 days. If he slips: first move the enclosure build to a free member, then the PC script. YOLO + rules stay with him (M4 in Q&A). |
 | Live demo fails | Record a backup video in W5. Bring a hotspot. |
 

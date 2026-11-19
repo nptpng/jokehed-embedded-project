@@ -40,7 +40,7 @@ rules + timer (C++ on gw1), the PC script, the enclosure, and the privacy button
 | Dates | Task | Done when |
 |---|---|---|
 | 16–17 Nov | Update the format for cam1, pc1, laptop broker (start from `README.md`). Write `docs/message-format.md`. New block diagram. | Team agrees in chat by Tue 17 Nov. |
-| 18–19 Nov | Integration for the video: bed1 → broker → gw1 → NETPIE → dashboard. Simple bed rules first (sleep / rest / away). | Full loop works on camera for the checkpoint video. |
+| 18–19 Nov | Integration for the video: bed1 → gw1 (ESP-NOW) → NETPIE → dashboard. ✅ raw data works 19 Nov. Next: update `message-format.md` and `architecture.md` so ESP-NOW is the main bed1 path (not backup). Simple bed rules first (sleep / rest / away). | Full loop works on camera for the checkpoint video. |
 | 18–19 Nov | `yolo_bridge.py` start: `pip install ultralytics paho-mqtt opencv-python requests`, then run YOLOv8n on one local image. | YOLO prints labels for a test image. |
 | 19–21 Nov | `yolo_bridge.py`: read a frame from cam1 `/capture` (Mewatee) every 5 s, YOLOv8n (conf ≥ 0.5), publish labels to `daydial/node/cam1` with `node_id`, `seq`, `ts`, QoS 1. Delete the frame at once. | Labels reach the broker every 5 s. |
 | 21–24 Nov | Link `yolo_bridge.py` with `rules.cpp` on gw1. Measure inference time (mean / min / max). | A book in front of the camera → the dial shows study. Inference time given to the PM by 24 Nov. |
