@@ -1,25 +1,23 @@
 # firmware/node — bed1 (ESP32 at the bed)
 
 **Owner: Mewatee** · Handoff: [`docs/handoff/01-mewatee-sensor-node.md`](../../docs/handoff/01-mewatee-sensor-node.md)
+· Link to gw1: [`docs/bed1-gw1-espnow.md`](../../docs/bed1-gw1-espnow.md)
 
-PlatformIO project for `bed1`: KY-002 vibration switch (GPIO 27, ISR), KY-032 IR obstacle (GPIO 26),
-shower button (GPIO 25). Sends `daydial/node/bed1` every 5 s (MQTT, QoS 1).
+bed1 reads KY-002 vibration (GPIO 27, ISR), KY-032 IR (GPIO 26), shower button (GPIO 25, ISR) and sends
+one sample every 5 s (and at once on IR change / button) **straight to gw1 over ESP-NOW**, waits for gw1's ACK,
+retries and keeps a backlog. With `BED1_USE_MQTT 0` bed1 never joins Wi-Fi, so nothing goes through the laptop.
 
-## Put here
 ```
 firmware/node/
-├── platformio.ini
-├── src/main.cpp        FreeRTOS tasks + queues, ISRs, MQTT, ring buffer, OTA
-└── src/config.h        your real secrets — NOT pushed (copy ../../config.example.h)
+├── platformio.ini          src_dir = bed1   →  pio run -e bed1 -t upload
+└── bed1/
+    ├── bed1.ino            FreeRTOS tasks + ISRs + ESP-NOW (+ optional MQTT)  — opens in Arduino IDE too
+    ├── config.example.h    template
+    └── config.h            your real settings — NOT pushed
 ```
 
-## Push plan
-| When | Push |
-|---|---|
-| By Tue 17 Nov | First commit: this folder with `platformio.ini` (or a short note) |
-| 16–18 Nov | Vibration, IR, button, MQTT |
-| 21–25 Nov | FreeRTOS tasks + queues + ISRs (E1, E2) and `docs/node-rtos.md` |
-| 24–27 Nov | Retry + ring buffer (E4), ArduinoOTA (E6) |
-| 28 Nov – 4 Dec | Bug fixes + watchdog |
+Arduino IDE: open `bed1/bed1.ino`, install **ArduinoJson 7** (and **MQTT by Joel Gaehwiler** only if `BED1_USE_MQTT 1`),
+board "DOIT ESP32 DEVKIT V1".
 
-Never push `config.h` (Wi-Fi, broker and OTA passwords).
+`LINK_PMK` / `LINK_LMK` must match `firmware/gateway/src/config.h` (Phonlaphat).
+Never push `config.h`.
