@@ -7,7 +7,7 @@ Updated 17 Nov (PM decision): `yolo_bridge.py` moved to Pornpipat. You keep gw1 
 Mosquitto and OTA.
 
 ## Your goal
-Make `gw1`, the ESP32 in the clock. It reads the KY-018 LDR and the ultrasonic, moves the servo dial, takes the
+Make `gw1`, the ESP32 in the clock. It reads the MH-Sensor-Series light module (LDR) and the ultrasonic, moves the servo dial, takes the
 decision from the rules, and sends events to NETPIE over TLS. It must keep events when the internet is down
 and start again by itself after a power loss. On the laptop, set up the MQTT broker.
 **Status 19 Nov:** gw1 receives bed1 over ESP-NOW (`espnow_link.*`) and sends raw data to NETPIE ✅.
@@ -16,10 +16,10 @@ and start again by itself after a power loss. On the laptop, set up the MQTT bro
 ## What you own
 - `firmware/gateway/` (PlatformIO, C++), except `rules.*` (Pornpipat).
 - `laptop/mosquitto.conf`. (`laptop/yolo_bridge.py` is Pornpipat's since 17 Nov.)
-- Hardware: ESP32 DevKit (gw1), KY-018 photo resistor (borrow #16), ultrasonic (borrow #39), SG90 servo + dial.
+- Hardware: ESP32 DevKit (gw1), MH-Sensor-Series light module (team part, replaces KY-018 #16 since 23 Nov), ultrasonic (borrow #39), SG90 servo + dial.
   (16 Nov: KY-015 was out of stock, so there is no temperature/humidity sensor.)
   Shared: cam1 ESP32-CAM (with Mewatee).
-- Course items: M1 (gateway side: KY-018 + ultrasonic; exactly 2, so both must work), M2 (servo), M5 (cloud),
+- Course items: M1 (gateway side: MH light module + ultrasonic; exactly 2, so both must work), M2 (servo), M5 (cloud),
   M7 (servo safe stop), E4 (store-and-forward), E5 (TLS + credentials), Robustness level 3.
 
 ## What you get from others
@@ -50,7 +50,7 @@ and start again by itself after a power loss. On the laptop, set up the MQTT bro
 ## gw1 pins
 | Part | Pin | Note |
 |---|---|---|
-| KY-018 photo resistor (#16) | S → GPIO 34 (ADC1), middle → 3.3 V, − → GND | Use ADC1 only (ADC2 fails with Wi-Fi on). Raw 0–4095, not lux. Point it at the desk. Record values with the light on and off; set the "too dark" threshold between them. |
+| MH-Sensor-Series light module (LDR) | AO → GPIO 34 (ADC1), VCC → 3.3 V, GND → GND, DO not used | Use ADC1 only (ADC2 fails with Wi-Fi on). Raw 0–4095, not lux. Point it at the desk. Record values with the light on and off; set the "too dark" threshold between them. The MH value is often the opposite of KY-018 (dark = high), so check the direction first. |
 | Ultrasonic (#39) | TRIG → GPIO 12, ECHO → GPIO 14 via 1 kΩ + 2 kΩ divider, VCC 5 V (values from `main.cpp`; root `config.example.h` still says 5 / 18 — fix it) | ECHO is 5 V; never connect it direct. < 80 cm = someone at the desk. |
 | SG90 servo | signal → GPIO 13 | 5 V from USB (ESP32 VIN → 5V rail), same GND rail as the ESP32 (no adapter, 23 Nov). If gw1 resets when the servo moves, add a 470 µF capacitor across 5V and GND. Use `ESP32Servo` (LEDC PWM). |
 | Privacy button (Pornpipat) | GPIO 25 | `INPUT_PULLUP` + interrupt. |

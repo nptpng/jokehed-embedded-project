@@ -24,7 +24,7 @@ Visual pages:
 [bed1: ESP32]  vibration + IR obstacle + shower button
       │ ESP-NOW (direct radio, ACK + retry) — since 19 Nov, no laptop in this path
       ▼
-[gw1: ESP32 in the clock]  KY-018 LDR + ultrasonic → rules + timer → servo dial
+[gw1: ESP32 in the clock]  MH light (LDR) + ultrasonic → rules + timer → servo dial
       ▲ labels, PC category, /private (MQTT)
 [cam1: ESP32-CAM] ──JPEG (room Wi-Fi only)──► [Laptop: YOLOv8n, Mosquitto, PC script, Telegram bot]
                            └──► NETPIE (TLS) ──► dashboard
@@ -92,7 +92,7 @@ Borrowed (only sensors, max 5, from the KY-0xx kit "IoT Sensor List"):
 
 | Borrow | Box | Board |
 |---|---|---|
-| #16 KY-018 photo resistor | 28 | gw1 (on the clock, looks at the desk) |
+| ~~#16 KY-018 photo resistor~~ | 28 | not used since 23 Nov: the team's MH-Sensor-Series light module (AO → GPIO 34) replaces it |
 | #2 KY-002 vibration switch | 2 | bed1 (on headboard) |
 | #29 KY-032 IR obstacle | 12 | bed1 (on bed rail) |
 | #39 ultrasonic (HC-SR04) | 39 | gw1 (front of the clock) |
