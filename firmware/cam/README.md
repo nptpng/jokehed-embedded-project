@@ -4,7 +4,7 @@
 Handoff: [`docs/handoff/01-mewatee-sensor-node.md`](../../docs/handoff/01-mewatee-sensor-node.md)
 
 ESP32-CAM AI-Thinker + OV2640, flashed with the ESP32-CAM-MB board. Start from the Espressif `CameraWebServer`
-example (cite it). VGA 640×480, JPEG quality ~12, fixed IP, `GET /capture` returns one JPEG. Power: 5 V 2 A adapter.
+example (cite it). VGA 640×480, JPEG quality ~12, fixed IP, `GET /capture` returns one JPEG. Power: USB through the MB board, from a port or charger that gives ≥ 1 A (no adapter).
 
 ## Put here
 ```

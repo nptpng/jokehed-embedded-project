@@ -21,14 +21,12 @@ Visual pages:
 
 ## System in one picture
 ```
-[bed1: ESP32]  vibration + IR obstacle + shower button ───────MQTT──┐
-[cam1: ESP32-CAM] ──JPEG frames (room Wi-Fi only)──► [Laptop]         │
-                                                     YOLOv8n          │
-                                                     Mosquitto ◄──────┘
-                                                     PC script, Telegram bot
-                                                        │ labels (MQTT)
-                                                        ▼
-[gw1: ESP32 in the clock]  KY-018 LDR + ultrasonic → rules + timer → servo dial
+[bed1: ESP32]  vibration + IR obstacle + shower button
+      │ ESP-NOW (direct radio, ACK + retry) — since 19 Nov, no laptop in this path
+      ▼
+[gw1: ESP32 in the clock]  MH light (LDR) + ultrasonic → rules + timer → servo dial
+      ▲ labels, PC category, /private (MQTT)
+[cam1: ESP32-CAM] ──JPEG (room Wi-Fi only)──► [Laptop: YOLOv8n, Mosquitto, PC script, Telegram bot]
                            └──► NETPIE (TLS) ──► dashboard
                            └──► daydial/gw/alert ──► Telegram bot ──► phone
 ```
@@ -40,7 +38,7 @@ The same picture is in the Gantt page and in the 3D explorer ("Data flow" button
 | Date | What | Penalty if missed |
 |---|---|---|
 | Tue 17 Nov | New message format is locked (Pornpipat) | everyone is blocked |
-| Wed 18 Nov | bed1 → gw1 → NETPIE → dashboard works | — |
+| Wed 18 Nov | bed1 → gw1 → NETPIE → dashboard works | — ✅ done 19 Nov (raw data, ESP-NOW) |
 | Fri 20 Nov 23:59 | Checkpoint video (≤ 2 min) on MyCourseVille (team target: Thu 19 night) | −2 points |
 | Fri 27 Nov | cam1 + YOLO, rules in C++, E1, E2, E4, E5, E6 and enclosure done | — |
 | 28 Nov – 4 Dec | 24 h test (laptop on), real users, metrics | — |
@@ -75,7 +73,7 @@ The laptop has a fixed IP. QoS 1 for all messages. `ts` = Unix time in seconds (
 
 | From → To | Topic | Example payload |
 |---|---|---|
-| bed1 → gw1 (via broker) | `daydial/node/bed1` | `{"node_id":"bed1","seq":1042,"vib":0,"on_bed":1,"btn":0,"ts":1793363400}` |
+| bed1 → gw1 (**ESP-NOW**, gw1 sends ACK) | same JSON as `daydial/node/bed1` | `{"node_id":"bed1","boot_id":"bed-1a2b","seq":1042,"ts":1793363400,"vib":0,"vib_window_s":5,"on_bed":1,"btn":0,"shower_on":false}` |
 | cam1 → laptop | HTTP `http://<cam1-ip>/capture` (JPEG), laptop asks every 5 s | — (frames never leave the room) |
 | laptop → gw1 | `daydial/node/cam1` | `{"node_id":"cam1","seq":311,"labels":[{"c":"person","p":0.91},{"c":"book","p":0.77}],"ts":1793363400}` |
 | pc1 → gw1 | `daydial/pc/pc1` | `{"node_id":"pc1","seq":12,"category":"video","ts":1793363400}` |
@@ -94,7 +92,7 @@ Borrowed (only sensors, max 5, from the KY-0xx kit "IoT Sensor List"):
 
 | Borrow | Box | Board |
 |---|---|---|
-| #16 KY-018 photo resistor | 28 | gw1 (on the clock, looks at the desk) |
+| ~~#16 KY-018 photo resistor~~ | 28 | not used since 23 Nov: the team's MH-Sensor-Series light module (AO → GPIO 34) replaces it |
 | #2 KY-002 vibration switch | 2 | bed1 (on headboard) |
 | #29 KY-032 IR obstacle | 12 | bed1 (on bed rail) |
 | #39 ultrasonic (HC-SR04) | 39 | gw1 (front of the clock) |
@@ -103,7 +101,7 @@ Borrowed (only sensors, max 5, from the KY-0xx kit "IoT Sensor List"):
 We have **exactly 5 sensor types** now (LDR, ultrasonic, vibration, IR obstacle, camera). M1 needs 5.
 Test every sensor on the day you borrow it. If one breaks, M1 fails: tell the PM at once.
 
-Buy: 2 × ESP32 DevKit (bed1, gw1), 1 × ESP32-CAM AI-Thinker + ESP32-CAM-MB, 5 V 2 A adapter, SG90 servo,
+Buy: 2 × ESP32 DevKit (bed1, gw1), 1 × ESP32-CAM AI-Thinker + ESP32-CAM-MB, SG90 servo,
 2 push buttons, RGB LED + 220 Ω resistors, breadboards, jumper wires. Team: a laptop that stays on.
 
 Dial groups (same order and color everywhere: dial, dashboard, slides):
