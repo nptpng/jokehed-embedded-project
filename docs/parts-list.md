@@ -21,7 +21,7 @@
 | ☐   | ESP32 DevKit                                 | 2          | bed1, gw1                             |
 | ☐   | ESP32-CAM (AI-Thinker, OV2640)               | 1          | cam1                                  |
 | ☐   | ESP32-CAM-MB (บอร์ดสำหรับ flash)             | 1          | cam1                                  |
-| ☐   | Adapter 5 V 2 A                              | 1–2        | cam1 (และไฟของ servo)                 |
+| ☐   | ตัวเก็บประจุ 470 µF (≥ 10 V)                  | 1          | gw1 ราง 5V (ใส่เมื่อ ESP32 รีเซ็ตตอน servo หมุน) |
 | ☐   | Servo SG90                                   | 1          | หมุนเข็มหน้าปัด (gw1)                 |
 | ☐   | Push button                                  | 2          | ปุ่มอาบน้ำ (bed1), ปุ่ม privacy (gw1) |
 | ☐   | RGB LED (หรือ LED เขียว/เหลือง/แดง)          | 1 ชุด      | ไฟสถานะ (gw1)                         |

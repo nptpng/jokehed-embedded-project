@@ -66,7 +66,7 @@ Key points:
 | Remove | Add |
 |---|---|
 | Raspberry Pi, microSD, Pi adapter, heatsink | ESP32 DevKit (gw1) |
-| USB webcam | ESP32-CAM (AI-Thinker, OV2640) + ESP32-CAM-MB programmer board, 5 V 2 A adapter |
+| USB webcam | ESP32-CAM (AI-Thinker, OV2640) + ESP32-CAM-MB programmer board, USB power (no adapter since 23 Nov) |
 | ESP32 of the desk node | — |
 | — | Laptop that stays on (no sleep) during tests and demo |
 
@@ -74,7 +74,7 @@ Borrowed sensors: same 5 (#39 ultrasonic → now on gw1, #13 KY-015 → gw1, #16
 Total ESP32 boards: bed1, gw1, cam1 = 3.
 
 Suggested gw1 pins: KY-015 S → GPIO 4 · ultrasonic TRIG → GPIO 5, ECHO → GPIO 18 (1k/2k divider) ·
-servo signal → GPIO 13 (own 5 V supply, common GND) · privacy button → GPIO 25 · RGB LED → GPIO 26/27/14 (220 Ω each).
+servo signal → GPIO 13 (5 V from USB via VIN, common GND — no adapter since 23 Nov) · privacy button → GPIO 25 · RGB LED → GPIO 26/27/14 (220 Ω each).
 
 ## Software changes
 | Part | Before (Pi) | Now |
@@ -114,7 +114,7 @@ Phonlaphat keeps gw1 C++, NETPIE TLS, the LittleFS buffer, Mosquitto and OTA.
 - The laptop is a single point of failure (AI + broker). Gateway must keep working without AI
   (show "other / unknown", keep bed1 rules, buffer events).
 - Frames travel over Wi-Fi: send only inside the room network, never to the internet; delete after YOLO.
-- ESP32-CAM gets hot and resets on weak power: use a good 5 V 2 A supply.
+- ESP32-CAM gets hot and resets on weak power: use a USB port or charger that gives ≥ 1 A and a short cable (no adapter since 23 Nov).
 - Check that YOLO on the laptop keeps up with 1 frame every 5 s (it should).
 
 ## Ask the TA
