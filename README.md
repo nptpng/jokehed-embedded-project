@@ -35,7 +35,7 @@ shows a daily summary on a dashboard and sends Telegram alerts.
 [bed1: ESP32]  KY-002 vibration + KY-032 IR obstacle + shower button
       │ ESP-NOW (direct ESP32 → ESP32 radio, encrypted, ACK + retry; no laptop, no Wi-Fi router)
       ▼
-[gw1: ESP32, in the clock]  KY-018 LDR + ultrasonic         [cam1: ESP32-CAM] ── JPEG over room Wi-Fi ──► [Laptop]
+[gw1: ESP32, in the clock]  MH light (LDR) + ultrasonic     [cam1: ESP32-CAM] ── JPEG over room Wi-Fi ──► [Laptop]
    rules + timer (C++) → SG90 servo dial                                                      YOLOv8n (yolo_bridge)
    ▲                                                                                          PC script (pc1)
    └──── YOLO labels + PC category + /private (MQTT, Mosquitto on the laptop) ◄──────────────  Telegram bot
@@ -54,7 +54,7 @@ shows a daily summary on a dashboard and sends Telegram alerts.
 
 | # | Requirement | How we meet it |
 |---|---|---|
-| M1 | ≥ 5 sensor types, ≥ 2 on node, ≥ 2 on gateway | gw1: KY-018 LDR, ultrasonic HC-SR04 · bed1: KY-002 vibration, KY-032 IR obstacle · cam1: OV2640 camera. **Exactly 5 types: none may fail.** |
+| M1 | ≥ 5 sensor types, ≥ 2 on node, ≥ 2 on gateway | gw1: MH-Sensor-Series light (LDR), ultrasonic HC-SR04 · bed1: KY-002 vibration, KY-032 IR obstacle · cam1: OV2640 camera. **Exactly 5 types: none may fail.** |
 | M2 | ≥ 1 actuator | SG90 servo dial on gw1 |
 | M3 | Node → gateway link | bed1 → gw1: ESP-NOW (with ACK) · cam1 → laptop YOLO → gw1: Wi-Fi + MQTT |
 | M4 | AI that controls an actuator or a decision | YOLOv8n (pre-trained COCO, Ultralytics) → labels → rules on gw1 → servo + timer + alerts |

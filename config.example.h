@@ -25,7 +25,7 @@
 #define NETPIE_SECRET    ""
 
 // ---- gw1 Pins & Configuration (Phonlaphat) ----
-#define PIN_LDR          34               // KY-018 photo resistor (ADC1, S -> GPIO 34)
+#define PIN_LDR          34               // MH-Sensor-Series light module (ADC1, AO -> GPIO 34)
 #define PIN_TRIG         5                // Ultrasonic TRIG
 #define PIN_ECHO         18               // Ultrasonic ECHO (via 1k/2k divider)
 #define PIN_SERVO        13               // SG90 servo signal (LEDC PWM)
