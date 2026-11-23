@@ -28,7 +28,7 @@ run the field test, and put together the report and the videos.
 | Dates | Task | Done when |
 |---|---|---|
 | 16–17 Nov | Ask the TA 3 questions: (1) does cam1 count as a physical node for Scalability? (2) is camera → laptop (AI) → gateway OK? (3) are our changes after the proposal (new sensor types, no Pi, role swap) OK without penalty if we explain them in the report? The official PDF only gives "another model of the same sensor type" as the example. | (2) and (3) answered by the course Q&A (19 Nov) → `docs/ta-answers.md`. (1) still open: ask the TA. |
-| 15–17 Nov | Create the public GitHub repo, add all 5 members, `.gitignore` + `config.example.*`. Borrow 4 kit sensors (#39, #16, #2, #29; #13 KY-015 is out of stock) and test each one the same day. Buy 2 × ESP32, 1 × ESP32-CAM + MB board, 5 V 2 A adapter, SG90, buttons, RGB LED, wires. | Every member pushed one commit; every member has their parts. |
+| 15–17 Nov | Create the public GitHub repo, add all 5 members, `.gitignore` + `config.example.*`. Borrow 4 kit sensors (#39, #16, #2, #29; #13 KY-015 is out of stock) and test each one the same day. Buy 2 × ESP32, 1 × ESP32-CAM + MB board, SG90, buttons, RGB LED, wires. | Every member pushed one commit; every member has their parts. |
 | 9–16 Nov | Interview the 5 members. Everyone keeps Screen Time screenshots (7 days). | Evidence in `docs/evidence/` (no private data). |
 | 16–19 Nov | Test plan v1: normal use, edge cases, failures (Wi-Fi off, broker down, **laptop off / asleep**, **cam1 offline**, sensor unplugged, power loss, lens covered). | At least 12 cases in `docs/test-plan.md`. |
 | 17–19 Nov | Video script (≤ 2 min): bed1 → gw1 → NETPIE → dashboard. Shoot Wed 18–Thu 19. **Submit by Thu 19 night** (deadline Fri 20 23:59). | Video is on MyCourseVille. |
@@ -71,7 +71,7 @@ You are the repo admin. You also must have your own commits (M8).
 |---|---|
 | Laptop off or asleep → no AI, no broker, no bot | Disable sleep; auto-start script; gw1 falls back to bed rules and buffers events. |
 | TA says cam1 is not a node / camera path not OK | Ask on 16–17 Nov. Fallback: 2 simulated nodes (Scalability 2/3). |
-| ESP32-CAM resets (heat, power) | 5 V 2 A adapter; test 1 h early. |
+| ESP32-CAM resets (heat, power) | USB port or charger ≥ 1 A, short cable (no adapter); test 1 h early. |
 | Exactly 5 sensor types: one broken sensor = M1 fails (−2) | Test all 4 borrowed sensors on day 1. If one breaks, borrow or buy a new one at once (a DHT11 is cheap and adds a 6th type). |
 | Format not locked on 17 Nov | Ask Pornpipat on Tue. Everyone else is blocked. |
 | New roles: Mewatee and Narawin need time to learn | Pair them with the old owner for 1 day; keep tasks small. |

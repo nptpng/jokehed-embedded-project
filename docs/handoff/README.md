@@ -101,7 +101,7 @@ Borrowed (only sensors, max 5, from the KY-0xx kit "IoT Sensor List"):
 We have **exactly 5 sensor types** now (LDR, ultrasonic, vibration, IR obstacle, camera). M1 needs 5.
 Test every sensor on the day you borrow it. If one breaks, M1 fails: tell the PM at once.
 
-Buy: 2 × ESP32 DevKit (bed1, gw1), 1 × ESP32-CAM AI-Thinker + ESP32-CAM-MB, 5 V 2 A adapter, SG90 servo,
+Buy: 2 × ESP32 DevKit (bed1, gw1), 1 × ESP32-CAM AI-Thinker + ESP32-CAM-MB, SG90 servo,
 2 push buttons, RGB LED + 220 Ω resistors, breadboards, jumper wires. Team: a laptop that stays on.
 
 Dial groups (same order and color everywhere: dial, dashboard, slides):

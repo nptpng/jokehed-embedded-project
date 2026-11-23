@@ -52,7 +52,7 @@ and start again by itself after a power loss. On the laptop, set up the MQTT bro
 |---|---|---|
 | KY-018 photo resistor (#16) | S → GPIO 34 (ADC1), middle → 3.3 V, − → GND | Use ADC1 only (ADC2 fails with Wi-Fi on). Raw 0–4095, not lux. Point it at the desk. Record values with the light on and off; set the "too dark" threshold between them. |
 | Ultrasonic (#39) | TRIG → GPIO 12, ECHO → GPIO 14 via 1 kΩ + 2 kΩ divider, VCC 5 V (values from `main.cpp`; root `config.example.h` still says 5 / 18 — fix it) | ECHO is 5 V; never connect it direct. < 80 cm = someone at the desk. |
-| SG90 servo | signal → GPIO 13 | Own 5 V supply, common GND with the ESP32. Use `ESP32Servo` (LEDC PWM). |
+| SG90 servo | signal → GPIO 13 | 5 V from USB (ESP32 VIN → 5V rail), same GND rail as the ESP32 (no adapter, 23 Nov). If gw1 resets when the servo moves, add a 470 µF capacitor across 5V and GND. Use `ESP32Servo` (LEDC PWM). |
 | Privacy button (Pornpipat) | GPIO 25 | `INPUT_PULLUP` + interrupt. |
 | RGB LED (Pornpipat) | R 26 / G 27 / B 33 | 220 Ω on each. Common cathode (HIGH = on). B moved from 14 to 33 because 14 is ECHO. |
 | On-board LED | GPIO 2 | Blinks when a bed1 packet arrives over ESP-NOW. |

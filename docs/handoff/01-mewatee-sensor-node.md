@@ -36,7 +36,7 @@ Also make the camera node `cam1` (ESP32-CAM) send frames over Wi-Fi. Pornpipat's
 | Dates | Task | Done when |
 |---|---|---|
 | 16–18 Nov | bed1: KY-002 (interrupt, count pulses), KY-032 (digital), shower button. ESP-NOW to gw1 with ACK + retry. Send JSON. | ✅ Done 19 Nov (ESP-NOW). Still to test: 1 h with no gap in `seq`. |
-| 19–24 Nov | cam1 (test with Pornpipat's `yolo_bridge.py`): start from the `CameraWebServer` example, VGA (640×480), JPEG quality ~12, fixed IP, `/capture` endpoint. Good 5 V 2 A power. | The laptop gets one frame every 5 s for 1 h without a reset. |
+| 19–24 Nov | cam1 (test with Pornpipat's `yolo_bridge.py`): start from the `CameraWebServer` example, VGA (640×480), JPEG quality ~12, fixed IP, `/capture` endpoint. USB power from a port or charger that gives ≥ 1 A (no adapter). | The laptop gets one frame every 5 s for 1 h without a reset. |
 | 21–25 Nov | E1: FreeRTOS tasks + queues (table below). E2: vibration switch and button use ISRs. | No busy polling. You can explain each priority. |
 | 24–27 Nov | E4 node side: ACK + retry + backlog when gw1 does not answer (already in bed1.ino — test and record it). E6: OTA with a password (bed1). | Wi-Fi off 5 min → on: no gap in `seq`. OTA works. |
 | 28 Nov–4 Dec | Fix bugs from the 24 h test. Help the PM count lost packets from `seq`. | No crash in 24 h. |
@@ -65,7 +65,7 @@ ISR rule (E2): the ISR only adds 1 to a counter or calls `xQueueSendFromISR`. No
 
 ## cam1 notes
 - AI-Thinker ESP32-CAM has few free pins. It does only the camera. No sensors on it.
-- It gets hot and resets on weak power. Use a 5 V 2 A adapter, not a USB port of a laptop.
+- It gets hot and resets on weak power. Power it by USB through the MB board, from a port or charger that gives ≥ 1 A, with a short cable. If you see "Brownout detector", change the port or the cable.
 - Flash it through the ESP32-CAM-MB board. Keep the Wi-Fi password in the untracked config.
 - Frames go only to the laptop in the room. Never to the internet.
 
