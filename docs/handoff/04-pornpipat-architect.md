@@ -15,7 +15,7 @@ rules + timer (C++ on gw1), the PC script, the enclosure, and the privacy button
 - `docs/architecture.md` (+ diagram), `docs/message-format.md`.
 - `firmware/gateway/rules.*` (C++), `laptop/yolo_bridge.py`, `laptop/requirements.txt`, `tools/pc_watcher.py`,
   `config.example.*`, repo layout.
-- Hardware: clock enclosure (holds gw1, cam1, servo, MH light sensor (LDR), ultrasonic; LDR looks at the desk), dial face, lens cover,
+- Hardware: clock enclosure (holds gw1, cam1, servo, KY-018 LDR, ultrasonic; LDR looks at the desk), dial face, lens cover,
   privacy button, RGB status LED, wiring.
 - Course items: Architecture and Data Flow 2 points (real-time decision on the gateway),
   M4 full chain (cam1 frame → YOLO labels → rules → servo + timer).
