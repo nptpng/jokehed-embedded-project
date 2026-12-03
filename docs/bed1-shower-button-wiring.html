@@ -1,0 +1,254 @@
+<title>ปุ่มอาบน้ำ bed1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
+<style>
+/* Layout: one bench sheet — diagram on top (breadboard → DevKit), steps + live serial check below in two columns */
+:root {
+  --bg: #f3f5f2;          /* bench mat, faint green bias */
+  --panel: #ffffff;
+  --fg: #1d2420;
+  --muted: #5b665f;
+  --line: #d4dbd5;
+  --board: #fbfbf8;       /* breadboard plastic */
+  --hole: #9aa39c;
+  --strip-blue: #cfe0ff;
+  --strip-dark: #dcdcdc;
+  --wire-blue: #2f5fd0;
+  --wire-black: #23262a;
+  --cap: #2a63c9;
+  --pcb: #15365f;         /* DevKit board */
+  --pcb-fg: #dfe8f5;
+  --ok: #1f7a46;
+  --bad: #b3261e;
+  --term-bg: #121614;
+  --term-fg: #cfe8d6;
+  --font-th: "IBM Plex Sans Thai", "Noto Sans Thai", Tahoma, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141917; --panel: #1c2320; --fg: #e6ece8; --muted: #9aa7a0; --line: #2f3934;
+    --board: #e9ebe6; --hole: #8b948d; --strip-blue: #bcd3ff; --strip-dark: #c9c9c9;
+    --wire-blue: #6b95ff; --wire-black: #0b0c0d; --cap: #3d78e0; --pcb: #1b416f; --pcb-fg: #e3ecf8;
+    --ok: #5fcf8e; --bad: #ff8a80; --term-bg: #0b0e0d; --term-fg: #cfe8d6;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141917; --panel: #1c2320; --fg: #e6ece8; --muted: #9aa7a0; --line: #2f3934;
+  --board: #e9ebe6; --hole: #8b948d; --strip-blue: #bcd3ff; --strip-dark: #c9c9c9;
+  --wire-blue: #6b95ff; --wire-black: #0b0c0d; --cap: #3d78e0; --pcb: #1b416f; --pcb-fg: #e3ecf8;
+  --ok: #5fcf8e; --bad: #ff8a80; --term-bg: #0b0e0d; --term-fg: #cfe8d6;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-th); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 24px; }
+header h1 { font-size: 1.75rem; margin: 0; text-wrap: balance; line-height: 1.25; }
+header p { margin: 6px 0 0; color: var(--muted); max-width: 65ch; }
+.tag { font-family: var(--font-mono); font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.diagram svg text { font-family: var(--font-mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 8px 4px 2px; font-size: .9rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 22px; height: 6px; border-radius: 3px; display: inline-block; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.cols > * { min-width: 0; }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+h2 { font-size: 1.1rem; margin: 0 0 10px; }
+ol.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; }
+ol.steps li::marker { font-family: var(--font-mono); color: var(--muted); }
+code { font-family: var(--font-mono); font-size: .9em; background: color-mix(in srgb, var(--line) 55%, transparent); padding: 1px 5px; border-radius: 4px; }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .78rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.pill { display: inline-block; font-family: var(--font-mono); font-size: .8rem; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.pill.ok { color: var(--ok); } .pill.bad { color: var(--bad); }
+.sim { display: grid; gap: 12px; }
+.simrow { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+button.press {
+  font: 600 1rem var(--font-th); color: #fff; background: var(--cap); border: 0; border-radius: 999px;
+  padding: 10px 22px; cursor: pointer; box-shadow: 0 3px 0 color-mix(in srgb, var(--cap) 60%, #000);
+}
+button.press:active, button.press.down { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--cap) 60%, #000); }
+button.press:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+.state { font-family: var(--font-mono); font-size: .95rem; }
+.term { background: var(--term-bg); color: var(--term-fg); font-family: var(--font-mono); font-size: .85rem; border-radius: 8px; padding: 12px 14px; min-height: 9.5em; overflow-x: auto; white-space: pre; line-height: 1.55; }
+.note { font-size: .92rem; color: var(--muted); }
+#holeBlue, #holeBlack { transition: r .2s; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="tag">bed1 · DOIT ESP32 DEVKIT V1 · GPIO 25</div>
+    <h1>ต่อปุ่มอาบน้ำเข้า bed1</h1>
+    <p>ใช้สาย 2 เส้น ไม่ต้องมีตัวต้านทาน โค้ดเปิด <code>INPUT_PULLUP</code> ไว้ให้แล้ว ปล่อยปุ่ม = HIGH, กดปุ่ม = LOW ต่อสายเข้าขาปุ่มที่อยู่ <b>ทแยงมุมกัน</b> จะใช้ได้เสมอ ไม่ว่าจะหมุนปุ่มด้านไหน</p>
+  </header>
+
+  <figure class="diagram" style="margin:0">
+    <svg viewBox="0 0 720 360" role="img" aria-label="แผนผังการต่อสาย: ปุ่มคร่อมร่องกลาง breadboard สายน้ำเงินจากแถว 12 ฝั่ง f–j ไป D25 สายดำจากแถว 14 ฝั่ง a–e ไป GND">
+      <!-- breadboard -->
+      <rect x="40" y="30" width="360" height="300" rx="10" fill="var(--board)" stroke="var(--line)"/>
+      <rect x="208" y="30" width="24" height="300" fill="color-mix(in srgb, var(--hole) 25%, var(--board))"/>
+      <text x="220" y="22" text-anchor="middle" font-size="11" fill="var(--muted)">ร่องกลาง</text>
+      <!-- column letters -->
+      <g font-size="11" fill="var(--muted)" text-anchor="middle">
+        <text x="80" y="48">j</text><text x="105" y="48">i</text><text x="130" y="48">h</text><text x="155" y="48">g</text><text x="180" y="48">f</text>
+        <text x="260" y="48">e</text><text x="285" y="48">d</text><text x="310" y="48">c</text><text x="335" y="48">b</text><text x="360" y="48">a</text>
+      </g>
+      <!-- connected strips: row 12 left, row 14 right -->
+      <rect x="68" y="128" width="124" height="24" rx="6" fill="var(--strip-blue)"/>
+      <rect x="248" y="208" width="124" height="24" rx="6" fill="var(--strip-dark)"/>
+      <!-- holes -->
+      <g id="holes" fill="var(--hole)"></g>
+      <!-- row numbers -->
+      <g id="rownums" font-size="11" fill="var(--muted)" text-anchor="end"></g>
+
+      <!-- tactile button straddling the gap: legs at f12, e12, f14, e14 -->
+      <g id="btn">
+        <rect x="172" y="122" width="96" height="116" rx="6" fill="#2b2b2b"/>
+        <rect x="174" y="132" width="12" height="16" fill="#b9b9b9"/><rect x="254" y="132" width="12" height="16" fill="#b9b9b9"/>
+        <rect x="174" y="212" width="12" height="16" fill="#b9b9b9"/><rect x="254" y="212" width="12" height="16" fill="#b9b9b9"/>
+        <circle id="cap" cx="220" cy="180" r="34" fill="var(--cap)"/>
+        <circle cx="220" cy="180" r="2.5" fill="#0d2350"/>
+      </g>
+      <g font-size="10.5" fill="var(--fg)">
+        <text x="150" y="118" text-anchor="end">ขาซ้ายบน</text>
+        <text x="290" y="252">ขาขวาล่าง</text>
+      </g>
+
+      <!-- wires -->
+      <path d="M130 140 C 130 10, 470 10, 470 150 S 490 192, 528 192" fill="none" stroke="var(--wire-blue)" stroke-width="5" stroke-linecap="round"/>
+      <path d="M310 220 C 420 220, 430 288, 528 288" fill="none" stroke="var(--wire-black)" stroke-width="5" stroke-linecap="round"/>
+      <circle id="holeBlue" cx="130" cy="140" r="7" fill="var(--wire-blue)" stroke="#fff" stroke-width="2"/>
+      <circle id="holeBlack" cx="310" cy="220" r="7" fill="var(--wire-black)" stroke="#fff" stroke-width="2"/>
+      <text x="130" y="170" text-anchor="middle" font-size="11" font-weight="600" fill="var(--wire-blue)">h12</text>
+      <text x="310" y="250" text-anchor="middle" font-size="11" font-weight="600" fill="var(--fg)">c14</text>
+
+      <!-- ESP32 DevKit (left header shown, USB at bottom) -->
+      <rect x="520" y="56" width="170" height="272" rx="8" fill="var(--pcb)"/>
+      <rect x="590" y="300" width="32" height="34" rx="3" fill="#a9b1bb"/>
+      <text x="625" y="120" font-size="12" fill="var(--pcb-fg)" font-weight="600">ESP32</text>
+      <text x="625" y="136" font-size="10" fill="var(--pcb-fg)" opacity=".75">DEVKIT V1</text>
+      <rect x="610" y="150" width="62" height="70" rx="3" fill="color-mix(in srgb, var(--pcb-fg) 18%, var(--pcb))"/>
+      <g id="pins" font-size="10.5"></g>
+    </svg>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--wire-blue)"></i>สายน้ำเงิน: แถว 12 ฝั่ง f–j → <b>D25</b></span>
+      <span><i class="sw" style="background:var(--wire-black)"></i>สายดำ: แถว 14 ฝั่ง a–e → <b>GND</b></span>
+      <span><i class="sw" style="background:var(--strip-blue)"></i>รูในแถบเดียวกันต่อถึงกัน (5 รู ฝั่งเดียวของร่อง)</span>
+    </div>
+  </figure>
+
+  <div class="cols">
+    <section>
+      <h2>ขั้นตอน</h2>
+      <ol class="steps">
+        <li>เสียบปุ่ม <b>คร่อมร่องกลาง</b> ให้ขา 2 ขาอยู่ฝั่ง f–j และอีก 2 ขาอยู่ฝั่ง a–e</li>
+        <li>ดูว่าขาปุ่มลงแถวไหน เช่น แถว <b>12</b> กับ <b>14</b> (ตัวเลขข้างบอร์ด)</li>
+        <li><b>สายน้ำเงิน</b> เสียบแถวเดียวกับ <b>ขาซ้ายบน</b> (แถว 12 ฝั่ง f–j) ช่องไหนก็ได้ใน 5 ช่องนั้น → ปลายอีกด้านไป <code>D25</code></li>
+        <li><b>สายดำ</b> เสียบแถวเดียวกับ <b>ขาขวาล่าง</b> (แถว 14 ฝั่ง a–e) → ปลายอีกด้านไป <code>GND</code></li>
+        <li>ห้ามต่อปุ่มเข้า <code>3V3</code> ใช้แค่ D25 กับ GND</li>
+        <li>อัปโหลด bed1.ino เปิด Serial 115200 แล้วกด EN/RST 1 ครั้ง ดูบรรทัด <code>ปุ่มอาบน้ำ GPIO 25 = ...</code></li>
+      </ol>
+      <p class="note">แถวในรูปเป็นตัวอย่าง ถ้าขาปุ่มลงแถว 20 กับ 22 ก็ใช้แถว 20 ฝั่งหนึ่ง และแถว 22 อีกฝั่ง หลักคือให้เป็น <b>ทแยงมุม</b></p>
+    </section>
+
+    <section class="sim">
+      <h2>ลองกดดู (จำลอง Serial)</h2>
+      <div class="simrow">
+        <button class="press" id="pressBtn" type="button">กดปุ่มอาบน้ำ</button>
+        <span class="state" id="pinState">GPIO 25 = HIGH · shower OFF</span>
+      </div>
+      <div class="term" id="term" aria-live="polite"></div>
+      <table>
+        <thead><tr><th>ตอนบูต Serial บอก</th><th>แปลว่า</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill ok">HIGH</span></td><td>ต่อถูก กดแล้วต้องเห็น <code>[BTN] … shower ON</code></td></tr>
+          <tr><td><span class="pill bad">LOW</span> ทั้งที่ไม่ได้กด</td><td>สายอยู่คู่ขาที่ต่อกันอยู่แล้วข้างในปุ่ม → หมุนปุ่ม 90° หรือย้ายสายไปขาทแยง</td></tr>
+          <tr><td><span class="pill ok">HIGH</span> แต่กดแล้วเงียบ</td><td>สายไม่ได้อยู่แถวเดียวกับขาปุ่ม หรืออยู่คนละฝั่งร่อง → เช็กเลขแถวใหม่</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const holes = document.getElementById("holes");
+  const rownums = document.getElementById("rownums");
+  const colsX = [80, 105, 130, 155, 180, 260, 285, 310, 335, 360];
+  for (let r = 9; r <= 16; r++) {
+    const y = 60 + (r - 9) * 40;
+    for (const x of colsX) {
+      const h = document.createElementNS(NS, "rect");
+      h.setAttribute("x", x - 3.5); h.setAttribute("y", y - 3.5);
+      h.setAttribute("width", 7); h.setAttribute("height", 7); h.setAttribute("rx", 1);
+      holes.appendChild(h);
+    }
+    const t = document.createElementNS(NS, "text");
+    t.setAttribute("x", 62); t.setAttribute("y", y + 4); t.textContent = r;
+    if (r === 12 || r === 14) { t.setAttribute("font-weight", "700"); t.setAttribute("fill", "var(--fg)"); }
+    rownums.appendChild(t);
+  }
+
+  const pins = ["EN","VP","VN","D34","D35","D32","D33","D25","D26","D27","D14","D12","D13","GND","VIN"];
+  const pg = document.getElementById("pins");
+  pins.forEach((name, i) => {
+    const y = 80 + i * 16;
+    const c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", 528); c.setAttribute("cy", y); c.setAttribute("r", 4);
+    c.setAttribute("fill", name === "D25" ? "var(--wire-blue)" : name === "GND" ? "#e6e6e6" : "#c9a64a");
+    pg.appendChild(c);
+    const t = document.createElementNS(NS, "text");
+    t.setAttribute("x", 538); t.setAttribute("y", y + 3.5); t.textContent = name;
+    t.setAttribute("fill", "var(--pcb-fg)");
+    if (name === "D25" || name === "GND") t.setAttribute("font-weight", "700");
+    else t.setAttribute("opacity", ".7");
+    if (name === "D26") t.textContent = "D26  IR";
+    if (name === "D27") t.textContent = "D27  สั่น";
+    if (name === "D25") t.textContent = "D25  ปุ่ม";
+    pg.appendChild(t);
+  });
+
+  const term = document.getElementById("term");
+  const state = document.getElementById("pinState");
+  const cap = document.getElementById("cap");
+  const btn = document.getElementById("pressBtn");
+  let shower = false, seq = 11;
+  const lines = [
+    " DayDial bed1  boot_id=bed-3f2a",
+    " ปุ่มอาบน้ำ GPIO 25 = HIGH (ปล่อยอยู่ ปกติ)"
+  ];
+  const render = () => { term.textContent = lines.slice(-7).join("\n"); };
+  render();
+
+  function down() {
+    btn.classList.add("down");
+    cap.setAttribute("r", "30");
+    state.textContent = "GPIO 25 = LOW · กำลังกด";
+  }
+  function up() {
+    btn.classList.remove("down");
+    cap.setAttribute("r", "34");
+    shower = !shower; seq++;
+    lines.push("[BTN] กดปุ่มอาบน้ำ → shower " + (shower ? "ON (เริ่มอาบ)" : "OFF (อาบเสร็จ)"));
+    lines.push("[SENSE] seq=" + seq + " on_bed=0 vib=0 shower=" + (shower ? 1 : 0) + " (ปุ่ม)");
+    lines.push("[ACK <- gw1] seq=" + seq + " rtt=12 ms");
+    render();
+    state.textContent = "GPIO 25 = HIGH · shower " + (shower ? "ON" : "OFF");
+  }
+  btn.addEventListener("pointerdown", down);
+  btn.addEventListener("pointerup", up);
+  btn.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); down(); } });
+  btn.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); up(); } });
+})();
+</script>
