@@ -8,7 +8,7 @@
 //
 //  FreeRTOS (E1)                         ISR (E2): นับพัลส์ / ส่งเข้า queue เท่านั้น
 //   buttonTask  prio 3  debounce ปุ่มอาบน้ำ
-//   sensorTask  prio 2  อ่าน IR ทุก 1 วิ, สร้าง sample ทุก 5 วิ / IR เปลี่ยน / กดปุ่ม
+//   sensorTask  prio 2  อ่าน IR ทุก 20 ms → on_bed 0/1 (ขึ้นเร็ว ลงช้า), ส่งทุก 5 วิ / IR เปลี่ยน / กดปุ่ม
 //   linkTask    prio 2  ESP-NOW: หา gw1, ส่ง, รอ ACK 500 ms, retry, backlog
 //   mqttTask    prio 1  (เฉพาะ BED1_USE_MQTT 1)
 //
@@ -67,6 +67,23 @@
   #define NTP_SERVER_2 "time.google.com"
 #endif
 
+// ปรับใน config.h ได้ ตามระดับสัญญาณจริงและตำแหน่งติดตั้ง
+#ifndef IR_ACTIVE_LEVEL
+  #define IR_ACTIVE_LEVEL LOW          // KY-032: OUT=LOW เมื่อเจอคน (ถ้าโมดูลกลับด้าน ให้ตั้ง HIGH)
+#endif
+#ifndef IR_SAMPLE_MS
+  #define IR_SAMPLE_MS 20
+#endif
+#ifndef IR_ON_N
+  #define IR_ON_N 1                    // เจอคนติดกันกี่ครั้ง (×IR_SAMPLE_MS) → on_bed=1 (1 = เจอแวบเดียวก็ 1)
+#endif
+#ifndef IR_OFF_MS
+  #define IR_OFF_MS 3000               // ไม่เจอคนเลยนานเท่านี้ (ms) → on_bed=0 (กัน IR กระพริบแล้วหลุดเป็น 0)
+#endif
+#ifndef IR_DEBUG
+  #define IR_DEBUG 1
+#endif
+
 #if BED1_USE_MQTT
   #include <MQTT.h>
 #endif
@@ -75,10 +92,11 @@ static_assert(sizeof(LINK_PMK) - 1 == 16, "LINK_PMK ต้องยาว 16 ต
 static_assert(sizeof(LINK_LMK) - 1 == 16, "LINK_LMK ต้องยาว 16 ตัวอักษร");
 
 constexpr uint32_t SAMPLE_PERIOD_MS = 5000;   // สเปก: ทุก 5 วิ
-constexpr uint32_t IR_SAMPLE_MS     = 200;    // อ่าน IR ทุก 200 ms
-constexpr uint8_t  IR_VOTE_N        = 5;      // ใช้ 5 ครั้งล่าสุด
-constexpr uint8_t  IR_ON_VOTES      = 4;      // เจอคน ≥4/5 → on_bed=1
-constexpr uint8_t  IR_OFF_VOTES     = 1;      // เจอคน ≤1/5 → on_bed=0 (2–3 = คงค่าเดิม)
+constexpr uint32_t IR_DEBUG_MS      = 500;
+static_assert(IR_ACTIVE_LEVEL == LOW || IR_ACTIVE_LEVEL == HIGH, "IR_ACTIVE_LEVEL must be LOW or HIGH");
+static_assert(IR_SAMPLE_MS >= 1 && IR_SAMPLE_MS <= 200, "IR_SAMPLE_MS must be 1..200 ms");
+static_assert(IR_ON_N >= 1 && IR_ON_N <= 50, "IR_ON_N must be 1..50");
+static_assert(IR_OFF_MS >= 0 && IR_OFF_MS <= 600000, "IR_OFF_MS must be 0..600000");
 constexpr uint32_t BTN_DEBOUNCE_MS  = 50;
 constexpr uint32_t ACK_TIMEOUT_MS   = 500;    // สเปก 3.1: ไม่มี ACK ใน 500 ms → retry 1 ครั้ง
 constexpr uint32_t RESEND_AFTER_MS  = 2000;   // backlog ส่งซ้ำได้หลังจากนี้
@@ -146,24 +164,54 @@ static void IRAM_ATTR onBtn() {
 }
 
 // ════════ buttonTask (prio 3) ════════
+// ปุ่มอาบน้ำ: ขาหนึ่ง → GPIO 25, อีกขา → GND (INPUT_PULLUP: ปล่อย = HIGH, กด = LOW)
+// กด 1 ครั้ง = สลับ shower ON/OFF (สเปก: press start / press stop) แล้วส่ง sample ทันที (btn=1)
 static void buttonTask(void*) {
   uint32_t t;
-  TickType_t lastOk = 0;
   for (;;) {
-    xQueueReceive(btnQ, &t, portMAX_DELAY);
+    xQueueReceive(btnQ, &t, portMAX_DELAY);                    // ISR ส่ง tick ตอนขาลง
     vTaskDelay(pdMS_TO_TICKS(BTN_DEBOUNCE_MS));
     while (xQueueReceive(btnQ, &t, 0) == pdTRUE) {}           // ทิ้ง bounce
-    TickType_t now = xTaskGetTickCount();
-    if (digitalRead(PIN_BTN) == LOW && now - lastOk > pdMS_TO_TICKS(300)) {
-      lastOk = now;
-      showerOn = !showerOn;
-      Serial.printf("[BTN] shower %s\n", showerOn ? "ON" : "OFF");
-      xTaskNotify(sensorTaskH, NOTIFY_BTN, eSetBits);
-    }
+    if (digitalRead(PIN_BTN) != LOW) continue;                 // แค่สัญญาณรบกวน ไม่ได้กดจริง
+
+    showerOn = !showerOn;
+    Serial.printf("[BTN] กดปุ่มอาบน้ำ → shower %s\n", showerOn ? "ON (เริ่มอาบ)" : "OFF (อาบเสร็จ)");
+    xTaskNotify(sensorTaskH, NOTIFY_BTN, eSetBits);
+
+    // รอปล่อยปุ่มก่อน (กดค้าง = นับครั้งเดียว) แล้วกัน bounce ตอนปล่อย
+    while (digitalRead(PIN_BTN) == LOW) vTaskDelay(pdMS_TO_TICKS(10));
+    vTaskDelay(pdMS_TO_TICKS(BTN_DEBOUNCE_MS));
+    while (xQueueReceive(btnQ, &t, 0) == pdTRUE) {}
   }
 }
 
 // ════════ sensorTask (prio 2) ════════
+// on_bed 0/1 แบบ "ขึ้นเร็ว ลงช้า" เพราะ KY-032 ที่เตียงเจอคนแค่แวบๆ (raw กระพริบ)
+//  เจอคนติดกัน IR_ON_N ครั้ง → on_bed=1 ทันที
+//  ไม่เจอคนเลยต่อเนื่อง IR_OFF_MS → on_bed=0 (เจอแวบเดียวระหว่างนั้น = เริ่มนับใหม่)
+struct IrFilter {
+  uint8_t  count = 0;              // นับเจอคนติดกัน (ตอน on_bed=0)
+  bool     onBed = false;
+  uint32_t lastSeen = 0;           // เวลาล่าสุดที่เจอคน
+
+  bool update(bool detected, uint32_t now) {
+    if (detected) {
+      lastSeen = now;
+      if (onBed) { count = 0; return false; }
+      if (++count < IR_ON_N) return false;
+      onBed = true;
+      count = 0;
+      return true;
+    }
+    count = 0;
+    if (onBed && now - lastSeen >= IR_OFF_MS) {
+      onBed = false;
+      return true;
+    }
+    return false;
+  }
+};
+
 static Sample buildSample(int onBed, int btn, uint8_t windowS, uint32_t& vibOut) {
   portENTER_CRITICAL(&vibMux);
   vibOut = vibPulses;
@@ -180,7 +228,7 @@ static Sample buildSample(int onBed, int btn, uint8_t windowS, uint32_t& vibOut)
   d["ts"]           = timeValid() ? (long)time(nullptr) : 0L;   // 0 = ยังไม่มีเวลา gw1 ใช้เวลาตอนรับแทน
   d["vib"]          = vibOut;
   d["vib_window_s"] = windowS;
-  d["on_bed"]       = onBed;
+  d["on_bed"]       = onBed;                                  // 0 หรือ 1
   d["btn"]          = btn;
   d["shower_on"]    = (bool)showerOn;
   s.len = serializeJson(d, s.json, sizeof(s.json));
@@ -188,34 +236,43 @@ static Sample buildSample(int onBed, int btn, uint8_t windowS, uint32_t& vibOut)
 }
 
 static void sensorTask(void*) {
-  // on_bed = เสียงข้างมากของ IR 5 ครั้งล่าสุด (อ่านทุก 200 ms → หน้าต่าง 1 วิ) · ≥3 ใน 5 = 1
-  uint8_t irHist[IR_VOTE_N];
-  int first = digitalRead(PIN_IR) == LOW ? 1 : 0;             // KY-032: OUT=0 มีสิ่งกีดขวาง
-  for (uint8_t i = 0; i < IR_VOTE_N; i++) irHist[i] = first;
-  uint8_t irPos = 0;
-  int onBed = first;
+  IrFilter ir;
+  int raw = digitalRead(PIN_IR);
+  uint32_t lastIrSample = millis() - IR_SAMPLE_MS;
+  uint32_t lastIrDebug = millis() - IR_DEBUG_MS;
   uint32_t windowStart = millis();
   for (;;) {
     uint32_t bits = 0;
-    xTaskNotifyWait(0, UINT32_MAX, &bits, pdMS_TO_TICKS(IR_SAMPLE_MS));
-    irHist[irPos] = digitalRead(PIN_IR) == LOW ? 1 : 0;
-    irPos = (irPos + 1) % IR_VOTE_N;
-    uint8_t votes = 0;
-    for (uint8_t i = 0; i < IR_VOTE_N; i++) votes += irHist[i];
-    // hysteresis: ขึ้นเป็น 1 เมื่อเจอ ≥4/5, ลงเป็น 0 เมื่อเจอ ≤1/5, ช่วง 2–3 คงค่าเดิม (กันเด้งตรงเส้นแบ่ง)
-    int voted = votes >= IR_ON_VOTES ? 1 : votes <= IR_OFF_VOTES ? 0 : onBed;
-    bool irChanged = voted != onBed;
-    if (irChanged) Serial.printf("[IR] %u/%u ครั้งเจอคน → on_bed=%d\n", votes, IR_VOTE_N, voted);
-    onBed = voted;
-    bool btn = bits & NOTIFY_BTN;
+    const uint32_t elapsed = millis() - lastIrSample;
+    const uint32_t waitMs = elapsed >= IR_SAMPLE_MS ? 0 : IR_SAMPLE_MS - elapsed;
+    const TickType_t waitTicks = (waitMs + portTICK_PERIOD_MS - 1) / portTICK_PERIOD_MS;
+    xTaskNotifyWait(0, UINT32_MAX, &bits, waitTicks);
     uint32_t now = millis();
+    bool irChanged = false;
+    if (now - lastIrSample >= IR_SAMPLE_MS) {
+      lastIrSample = now;
+      raw = digitalRead(PIN_IR);
+      irChanged = ir.update(raw == IR_ACTIVE_LEVEL, now);
+      if (irChanged) {
+        Serial.printf("[IR CHANGE] raw=%d → on_bed=%d\n", raw, (int)ir.onBed);
+      }
+    }
+#if IR_DEBUG
+    if (now - lastIrDebug >= IR_DEBUG_MS) {
+      lastIrDebug = now;
+      Serial.printf("[IR] raw=%d detected=%d on_bed=%d on=%u/%u off_in=%ld ms\n",
+                    raw, raw == IR_ACTIVE_LEVEL, (int)ir.onBed, ir.count, (unsigned)IR_ON_N,
+                    ir.onBed ? (long)IR_OFF_MS - (long)(now - ir.lastSeen) : -1L);
+    }
+#endif
+    bool btn = bits & NOTIFY_BTN;
     if (!(btn || irChanged || now - windowStart >= SAMPLE_PERIOD_MS)) continue;
 
     uint8_t w = (uint8_t)max<uint32_t>(1, (now - windowStart + 500) / 1000);
     windowStart = now;
     uint32_t vib;
-    Sample s = buildSample(onBed, btn ? 1 : 0, w, vib);
-    Serial.printf("[SENSE] seq=%lu on_bed=%d vib=%lu shower=%d%s\n", (unsigned long)s.seq, onBed,
+    Sample s = buildSample(ir.onBed ? 1 : 0, btn ? 1 : 0, w, vib);
+    Serial.printf("[SENSE] seq=%lu on_bed=%d vib=%lu shower=%d%s\n", (unsigned long)s.seq, (int)ir.onBed,
                   (unsigned long)vib, (int)showerOn, btn ? " (ปุ่ม)" : irChanged ? " (IR เปลี่ยน)" : "");
     if (xQueueSend(linkQ, &s, 0) != pdTRUE) Serial.println("[LINK] queue เต็ม");
 #if BED1_USE_MQTT
@@ -483,6 +540,12 @@ void setup() {
   esp_read_mac(mac, ESP_MAC_WIFI_STA);
   macStr(mac, macS);
   Serial.printf(" MAC %s\n", macS);
+  Serial.printf(" IR: active=%s on=%u×%u ms off=%u ms → on_bed 0/1\n",
+                IR_ACTIVE_LEVEL == LOW ? "LOW" : "HIGH", (unsigned)IR_ON_N, (unsigned)IR_SAMPLE_MS,
+                (unsigned)IR_OFF_MS);
+  Serial.printf(" ปุ่มอาบน้ำ GPIO %d = %s\n", PIN_BTN,
+                digitalRead(PIN_BTN) == HIGH ? "HIGH (ปล่อยอยู่ ปกติ)"
+                                             : "LOW (!! ค้างกด/ต่อสายผิด: ขาปุ่มต้องไป GPIO กับ GND)");
 #if BED1_USE_MQTT
   Serial.println(" MODE: ESP-NOW + MQTT (สองทาง ตามสเปก 3.1)");
 #else

@@ -14,6 +14,7 @@ firmware/node/
     ├── bed1.ino            FreeRTOS tasks + ISRs + ESP-NOW (+ optional MQTT)  — opens in Arduino IDE too
     ├── config.example.h    template
     └── config.h            your real settings — NOT pushed
+ir_test/ir_test.ino         KY-032 bench test only (detect % per second) — open as its own sketch
 ```
 
 Arduino IDE: open `bed1/bed1.ino`, install **ArduinoJson 7** (and **MQTT by Joel Gaehwiler** only if `BED1_USE_MQTT 1`),
@@ -21,3 +22,5 @@ board "DOIT ESP32 DEVKIT V1".
 
 `LINK_PMK` / `LINK_LMK` must match `firmware/gateway/src/config.h` (Phonlaphat).
 Never push `config.h`.
+
+Shower button wiring (GPIO 25 ↔ GND, diagonal legs on the breadboard): [`docs/bed1-shower-button-wiring.html`](../../docs/bed1-shower-button-wiring.html)
