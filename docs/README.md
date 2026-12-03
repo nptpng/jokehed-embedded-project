@@ -14,7 +14,7 @@ Updated 19 Nov. ✅ done · 🟡 needs a fix · ⏳ not started
 | `architecture.md` | Pornpipat | Block diagram + explanation | 17 Nov | 🟡 diagram shows bed1 → broker as main, ESP-NOW as backup; swap them |
 | `rules.md` | Pornpipat | How `rules.*` decides the activity | 18 Nov | ✅ |
 | `bed1-gw1-espnow.md` | Mewatee / Phonlaphat | ESP-NOW test guide (linked from bed1.ino and espnow_link.h) | 19 Nov | 🟡 **linked but never pushed** |
-| `test-plan.md` | Napatpong | ≥ 12 cases: normal, edge, failure | 16–19 Nov | ⏳ due now |
+| `test-plan.md` | Napatpong | ≥ 12 cases: normal, edge, failure | 16–19 Nov | ✅ v1 (3 Dec): 37 cases + schedule 3–8 Dec |
 | `node-rtos.md` | Mewatee | FreeRTOS task priority table + queue diagram | 21–25 Nov | ⏳ |
 | `enclosure/` | Pornpipat | Clock box files (STL / photos) | 21–27 Nov | ⏳ |
 | `evidence/` | Napatpong | Interview summary + Screen Time (private data removed) | 17 Nov | ⏳ |

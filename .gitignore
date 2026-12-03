@@ -38,6 +38,7 @@ venv/
 *.onnx
 *.log
 !docs/metrics/*.log
+tools/metrics/logs/
 
 # ---- OS ----
 .DS_Store
