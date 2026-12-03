@@ -19,20 +19,21 @@
 
 // ---- NETPIE2020 (gw1 only) — ask Phonlaphat ----
 #define NETPIE_HOST      "mqtt.netpie.io"
-#define NETPIE_PORT      8883             // TLS port (or 1884 alternative)
+#define NETPIE_PORT      8883             // TLS + CA USERTrust (ตรวจแล้ว 18 พ.ย.) · 1884 ใช้ CA ของ NEXPIE ไม่ตรงกับ cert ในโค้ด
+#define NETPIE_VERIFY_TLS 1               // 1 = ตรวจ CA (E5) · 0 = setInsecure ใช้ดีบักเท่านั้น
 #define NETPIE_CLIENT_ID ""
 #define NETPIE_TOKEN     ""
 #define NETPIE_SECRET    ""
 
 // ---- gw1 Pins & Configuration (Phonlaphat) ----
 #define PIN_LDR          34               // KY-018 photo resistor (ADC1, S -> GPIO 34)
-#define PIN_TRIG         5                // Ultrasonic TRIG
-#define PIN_ECHO         18               // Ultrasonic ECHO (via 1k/2k divider)
+#define PIN_TRIG         12               // Ultrasonic TRIG (strapping pin: nothing may pull it HIGH at boot)
+#define PIN_ECHO         14               // Ultrasonic ECHO (via 1k/2k divider)
 #define PIN_SERVO        13               // SG90 servo signal (LEDC PWM)
 #define PIN_BTN_PRIV     25               // Privacy button (INPUT_PULLUP)
 #define PIN_LED_R        26               // RGB LED Red
 #define PIN_LED_G        27               // RGB LED Green
-#define PIN_LED_B        14               // RGB LED Blue
+#define PIN_LED_B        33               // RGB LED Blue (14 is ECHO now)
 
 // ---- MQTT Topics ----
 #define TOPIC_BED1       "daydial/node/bed1"
@@ -40,8 +41,17 @@
 #define TOPIC_PC1        "daydial/pc/pc1"
 #define TOPIC_CMD        "daydial/gw/cmd"
 #define TOPIC_ALERT      "daydial/gw/alert"
+#define TOPIC_PRIVACY    "daydial/gw/privacy"   // gw1 → yolo_bridge + bot, retained
+#define TOPIC_ACK        "daydial/gw/ack"       // gw1 → bed1: รับ sample แล้ว (ack_boot_id, ack_seq)
 #define NETPIE_SHADOW    "@shadow/data/update"
 #define NETPIE_EVENT     "@msg/daydial/event"
+
+// ---- ESP-NOW bed1 ↔ gw1 ตรง (ไม่ผ่านโน้ตบุ๊ก) · ทั้งสองบอร์ดต้องใช้ค่าเดียวกัน 16 ตัวอักษรพอดี ----
+// bed1 ใช้ firmware/node/bed1/config.example.h (มี BED1_USE_MQTT, LINK_CHANNEL เพิ่ม)
+#define LINK_PMK         "DayDial-PMK-0001"
+#define LINK_LMK         "DayDial-LMK-bed1"
+#define LINK_ENCRYPT     1
+#define PIN_LINK_LED     2                // LED บนบอร์ด กะพริบเมื่อ bed1 ↔ gw1 คุยกัน
 
 // ---- OTA (bed1, gw1) ----
 #define OTA_PASSWORD     ""
