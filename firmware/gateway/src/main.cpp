@@ -10,11 +10,15 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <ArduinoOTA.h>        // E6: อัปเดตเฟิร์มแวร์ผ่าน Wi-Fi (OTA)
 #include <MQTT.h>              // 256dpi/MQTT (lwmqtt): publish QoS 1 + รอ PUBACK ได้
 #include <LittleFS.h>
 #include <ESP32Servo.h>
 #include <ArduinoJson.h>
 #include <time.h>
+#include <sys/time.h>
+#include <esp_idf_version.h>
+#include <esp_task_wdt.h>      // Watchdog: รีบูตอัตโนมัติถ้า task ค้างเกิน WDT_TIMEOUT_S
 #include "soc/gpio_reg.h"
 #include "config.h"
 #include "rules.h"
@@ -37,6 +41,12 @@ using daydial::Group;
 #ifndef NETPIE_VERIFY_TLS
   #define NETPIE_VERIFY_TLS 1   // E5: ตรวจ CA จริง (USERTrust RSA ใช้กับพอร์ต 8883 เท่านั้น)
 #endif
+#ifndef OTA_PASSWORD
+  #define OTA_PASSWORD ""       // E6: ตั้งรหัสผ่าน OTA ใน config.h (ห้าม commit)
+#endif
+#ifndef WDT_TIMEOUT_S
+  #define WDT_TIMEOUT_S 30      // Watchdog timeout (วินาที): ค้างเกินนี้รีบูตเองใน ≤ 1 นาที
+#endif
 
 // ESP-NOW bed1 ↔ gw1 (กุญแจต้องตรงกับ firmware/node/bed1/config.h)
 #ifndef LINK_PMK
@@ -56,13 +66,13 @@ static_assert(sizeof(LINK_LMK) - 1 == 16, "LINK_LMK ต้องยาว 16 ต
 
 // Pins ตามสเปกทีม (handoff 02)
 #ifndef PIN_LDR
-  #define PIN_LDR 34          // ADC1
+  #define PIN_LDR 34          // KY-018 photo resistor (ADC1, S → GPIO 34)
 #endif
 #ifndef PIN_TRIG
   #define PIN_TRIG 12
 #endif
 #ifndef PIN_ECHO
-  #define PIN_ECHO 14       // ผ่านตัวแบ่งแรงดัน 1k/2k
+  #define PIN_ECHO 14         // ผ่านตัวแบ่งแรงดัน 1k/2k
 #endif
 #ifndef PIN_SERVO
   #define PIN_SERVO 13
@@ -77,10 +87,13 @@ static_assert(sizeof(LINK_LMK) - 1 == 16, "LINK_LMK ต้องยาว 16 ต
   #define PIN_LED_G 27
 #endif
 #ifndef PIN_LED_B
-  #define PIN_LED_B 33      // 14 เป็น ECHO แล้ว
+  #define PIN_LED_B 33        // 14 เป็น ECHO แล้ว
 #endif
 #if PIN_LED_B == PIN_ECHO || PIN_LED_R == PIN_ECHO || PIN_LED_G == PIN_ECHO || PIN_LINK_LED == PIN_ECHO
   #error "ขา LED ชนกับ PIN_ECHO — แก้ใน config.h"
+#endif
+#if PIN_LDR == PIN_LED_R || PIN_LDR == PIN_LED_G || PIN_LDR == PIN_LED_B || PIN_LDR == PIN_ECHO || PIN_LDR == PIN_TRIG || PIN_LDR == PIN_SERVO
+  #error "ขา PIN_LDR ชนกับขาอื่น — ใช้ GPIO 34 (ADC1) ตาม handoff 02"
 #endif
 
 // Thresholds
@@ -90,9 +103,19 @@ static_assert(sizeof(LINK_LMK) - 1 == 16, "LINK_LMK ต้องยาว 16 ต
 #ifndef DESK_THRESHOLD_CM
   #define DESK_THRESHOLD_CM 80
 #endif
-#ifndef LDR_DARK_THRESHOLD
-  #define LDR_DARK_THRESHOLD 1500
+#ifndef LDR_INTERVAL_MS
+  #define LDR_INTERVAL_MS 1000    // อ่าน LDR ทุก 1 วิ (handoff 02)
 #endif
+#ifndef LDR_DARK_THRESHOLD
+  #define LDR_DARK_THRESHOLD 1500 // KY-018: ค่าดิบ ADC 0–4095 แบ่งมืด/สว่าง (ตรงกับ rules.h และ dashboard)
+#endif
+#ifndef LDR_DARK_IS_HIGH
+  #define LDR_DARK_IS_HIGH 0      // KY-018: มืด = ค่าต่ำ (≤ threshold) · ถ้าโมดูลมืด=ค่าสูง ให้ตั้ง 1 ใน config.h
+#endif
+#ifndef SENSOR_LOG
+  #define SENSOR_LOG 1              // พิมพ์แสง + ระยะทุก 1 วิ ไว้จดค่า calibrate (ใช้งานจริงตั้ง 0)
+#endif
+static_assert(LDR_DARK_THRESHOLD > 0 && LDR_DARK_THRESHOLD < 4095, "LDR_DARK_THRESHOLD ต้องอยู่ 1..4094");
 
 // Topics
 #ifndef TOPIC_BED1
@@ -131,7 +154,7 @@ static_assert(sizeof(LINK_LMK) - 1 == 16, "LINK_LMK ต้องยาว 16 ต
 
 // ค่าที่ใช้เฉพาะในไฟล์นี้
 constexpr uint32_t IO_PERIOD_MS       = 60;     // รอบ ultrasonic (datasheet ≥ 60 ms)
-constexpr uint32_t LDR_PERIOD_MS      = 1000;
+constexpr uint32_t LDR_PERIOD_MS      = LDR_INTERVAL_MS;
 constexpr uint32_t RAW_PERIOD_MS      = 5000;   // partial Shadow (raw) ตามรอบ sample
 constexpr uint32_t HEARTBEAT_MS       = 60000;  // state snapshot (สเปกข้อ 6)
 constexpr uint32_t STALE_MS           = 15000;  // bed1/cam1 ไม่ส่งเกินนี้ = offline
@@ -150,7 +173,6 @@ constexpr uint32_t SAVE_PERIOD_MS     = 300000; // เซฟ today_min ลง fl
 
 constexpr uint32_t RULES_TICK_MS      = 1000;   // ป้อนโต๊ะ/แสงให้ rules และเรียก tick ทุก 1 วิ
 constexpr float    LABEL_MIN_P        = 0.5f;   // conf ขั้นต่ำของ YOLO (bridge กรองแล้ว กันไว้อีกชั้น)
-// กิจกรรม/กลุ่ม/มุมเข็ม อยู่ใน rules.h (daydial::Act, daydial::Group)
 
 // ════════════════════ 2. SHARED STATE (io ↔ net) ════════════════════
 struct Sensors {
@@ -179,6 +201,15 @@ static void notifyNet(uint32_t bit) {
 
 static bool   timeValid() { return time(nullptr) >= TIME_VALID_AFTER; }
 static time_t nowUnix()   { time_t t = time(nullptr); return t >= TIME_VALID_AFTER ? t : 0; }
+
+// ซิงค์เวลาจาก timestamp ในข้อความภายนอก (เมื่อไม่มีเน็ตสำหรับ NTP)
+static void syncTimeIfInvalid(time_t ts) {
+  if (!timeValid() && ts >= TIME_VALID_AFTER) {
+    struct timeval tv = { .tv_sec = ts, .tv_usec = 0 };
+    settimeofday(&tv, nullptr);
+    Serial.printf("[time] Synced clock from incoming message ts=%ld\n", (long)ts);
+  }
+}
 
 // ════════════════════ 3. ULTRASONIC (ISR, ไม่บล็อก) ════════════════════
 static volatile uint32_t echoRiseUs  = 0;
@@ -221,7 +252,7 @@ static void updateUltrasonic() {
   bool atDesk = s.atDesk ? dist < DESK_THRESHOLD_CM + DESK_HYSTERESIS_CM
                          : dist < DESK_THRESHOLD_CM;
 
-  time_t ts = nowUnix();              // ห้ามเรียก time() ใน critical section (ต้องใช้ lock → abort)
+  time_t ts = nowUnix();              // ห้ามเรียก time() ใน critical section
   portENTER_CRITICAL(&g_mux);
   g_sensors.distCm = dist;
   g_sensors.atDesk = atDesk;
@@ -235,17 +266,35 @@ static void updateUltrasonic() {
   triggerUltrasonic();
 }
 
-// ════════════════════ 4. LDR ════════════════════
+// ════════════════════ 4. LDR (KY-018 photo resistor, S → GPIO 34 ADC1) ════════════════════
+// handoff 02: S → GPIO 34 (ADC1), middle → 3.3 V, − → GND · Raw 0–4095, อ่านทุก 1 วิ
+// Shadow ส่ง `light` เป็นค่าดิบ 0–4095 ตามสเปก · ทิศมืด/สว่างตั้งด้วย LDR_DARK_IS_HIGH
+static bool ldrIsDark(int raw) {
+  return LDR_DARK_IS_HIGH ? raw >= LDR_DARK_THRESHOLD : raw <= LDR_DARK_THRESHOLD;
+}
+
+// rules.h ถือว่า "มืด = ค่า ≤ ldrDarkMax" → ถ้าโมดูลมืด=ค่าสูง ป้อนค่ากลับด้าน (4095 − raw) ให้ rules
+static int ldrForRules(int raw) { return LDR_DARK_IS_HIGH ? 4095 - raw : raw; }
+
+static daydial::Config rulesConfig() {
+  daydial::Config c;
+  c.ldrDarkMax = ldrForRules(LDR_DARK_THRESHOLD);   // ldrIsDark(raw) ⇔ ldrForRules(raw) ≤ ldrDarkMax
+  return c;
+}
+
 static void updateLdr() {
-  static bool wasDark = false;
-  int raw = analogRead(PIN_LDR);
-  time_t ts = nowUnix();              // นอก critical section (เหมือน updateUltrasonic)
+  static int8_t wasDark = -1;         // -1 = ยังไม่เคยอ่าน → พิมพ์ครั้งแรกเสมอ
+  uint32_t sum = 0;
+  for (int i = 0; i < 8; i++) sum += analogRead(PIN_LDR);   // เฉลี่ย 8 ครั้ง ลดสัญญาณรบกวน ADC
+  int raw = (int)(sum / 8);
+  time_t ts = nowUnix();              // นอก critical section
   portENTER_CRITICAL(&g_mux); g_sensors.ldrRaw = raw; g_sensors.ldrTs = ts; portEXIT_CRITICAL(&g_mux);
 
-  bool dark = raw <= LDR_DARK_THRESHOLD;
-  if (dark != wasDark) {
+  bool dark = ldrIsDark(raw);
+  if ((int8_t)dark != wasDark) {
     wasDark = dark;
-    Serial.printf("[LDR] raw=%d → %s\n", raw, dark ? "DARK" : "LIGHT");
+    Serial.printf("[LDR] raw=%d → %s (threshold %d, มืด=ค่า%s)\n", raw, dark ? "DARK" : "LIGHT",
+                  LDR_DARK_THRESHOLD, LDR_DARK_IS_HIGH ? "สูง" : "ต่ำ");
   }
 }
 
@@ -264,10 +313,16 @@ static void updatePrivacyButton() {
 static Servo    servo;
 static bool     servoOn   = false;
 static uint32_t servoOnAt = 0;
+static int8_t   dialGroup = -1;       // กลุ่มที่เข็มชี้อยู่ (-1 = ยังไม่เคยขยับตั้งแต่บูต)
 
-// คิวเข็มส่ง "กลุ่ม" (0–5) ไม่ใช่กิจกรรม
+// คิวเข็มส่ง "กลุ่ม" (0–5) ไม่ใช่กิจกรรม · 6 มุม 15°–165° อยู่ใน rules.cpp (groupAngle)
+// ขยับเฉพาะตอนกลุ่มเปลี่ยน: กิจกรรมเปลี่ยนแต่อยู่กลุ่มเดิม (เช่น reading → work) เข็มไม่ต้องสั่น
 static void dialMoveTo(uint8_t g) {
   if (g >= (uint8_t)Group::Count) g = (uint8_t)Group::Other;
+  if ((int8_t)g == dialGroup) {
+    return;
+  }
+  dialGroup = (int8_t)g;
   int angle = daydial::groupAngle((Group)g);
   if (!servoOn) servo.attach(PIN_SERVO);
   servo.write(angle);
@@ -285,17 +340,32 @@ static void dialAutoOff(uint32_t now) {
 
 // ════════════════════ 7. IO TASK (core 1, real-time) ════════════════════
 static void ioTask(void*) {
+  esp_task_wdt_add(nullptr);
   TickType_t lastWake = xTaskGetTickCount();
-  uint32_t   lastLdr  = 0;
+  updateLdr();                       // อ่านค่าแสงครั้งแรกทันทีตอนบูต ไม่ให้ค้างที่ 0
+  uint32_t   lastLdr  = millis();
   triggerUltrasonic();
 
   for (;;) {
+    esp_task_wdt_reset();
     vTaskDelayUntil(&lastWake, pdMS_TO_TICKS(IO_PERIOD_MS));
     uint32_t now = millis();
 
     updateUltrasonic();
     updatePrivacyButton();
-    if (now - lastLdr >= LDR_PERIOD_MS) { lastLdr = now; updateLdr(); }
+    if (now - lastLdr >= LDR_PERIOD_MS) {
+      lastLdr = now;
+      updateLdr();
+#if SENSOR_LOG
+      Sensors s = readSensors();
+      if (s.distCm == DIST_NONE)
+        Serial.printf("[SENS] light=%d (%s)  dist=--- (อ่านไม่ได้: เช็กสาย ECHO/divider)\n",
+                      s.ldrRaw, ldrIsDark(s.ldrRaw) ? "มืด" : "สว่าง");
+      else
+        Serial.printf("[SENS] light=%d (%s)  dist=%d cm → %s\n", s.ldrRaw, ldrIsDark(s.ldrRaw) ? "มืด" : "สว่าง",
+                      s.distCm, s.atDesk ? "มีคนที่โต๊ะ" : "ว่าง");
+#endif
+    }
 
     uint8_t act;
     while (xQueueReceive(dialQueue, &act, 0) == pdTRUE) dialMoveTo(act);
@@ -306,8 +376,6 @@ static void ioTask(void*) {
 // ════════════════════ 8. NETWORK (ทุกอย่างข้างล่างรันใน netTask เท่านั้น) ════════════════════
 // USERTrust RSA Certification Authority (Sectigo) — root ของ mqtt.netpie.io:8883
 // ตรวจแล้ว 18 พ.ย. 2026: openssl verify ผ่าน, หมดอายุ 2038-01-18
-// SHA-256 E7:93:C9:B0:2F:D8:AA:13:E2:1C:31:22:8A:CC:B0:81:19:64:3B:74:9C:89:89:64:B1:74:6D:46:C3:D4:CB:D2
-// (ISRG Root X1 เดิมใช้ไม่ได้ · พอร์ต 1884 ใช้ CA ของ NEXPIE เอง ไม่ใช่ตัวนี้)
 static const char NETPIE_CA[] PROGMEM = R"EOF(
 -----BEGIN CERTIFICATE-----
 MIIF3jCCA8agAwIBAgIQAf1tMPyjylGoG7xkDjUDLTANBgkqhkiG9w0BAQwFADCB
@@ -347,19 +415,22 @@ jjxDah2nGN59PRbxYvnKkKj9
 
 static WiFiClient       wifiClient;
 static WiFiClientSecure tlsClient;
-static MQTTClient       mqttLocal(1024);    // buffer 1024 (ข้อ 3)
+static MQTTClient       mqttLocal(1024);    // buffer 1024
 static MQTTClient       mqttNetpie(1536);
 
 static char     bootId[12];          // "gw-xxxx" สุ่มทุกครั้งที่บูต
 static uint32_t msgSeq = 0;          // seq ของ envelope ทุกข้อความที่ gw1 ส่ง
 
 // ════════════════════ 8a. RULES + สถานะที่ netTask เป็นเจ้าของ ════════════════════
-static daydial::Decider rules;
-static bool        privateMode  = false;    // gw1 เป็นเจ้าของสถานะ private ที่เดียว
+static daydial::Decider rules(rulesConfig());   // threshold แสงจาก config.h (ทิศ MH ถูกกลับให้แล้ว)
+static bool        privateMode  = false;        // gw1 เป็นเจ้าของสถานะ private ที่เดียว
 static const char* privSrc      = "boot";
 static bool        netpieOnline = false;
 
-// bed1: ค่าดิบล่าสุด + สถิติการรับ (ตอบคำถาม "ส่งถึง gw1 จริงไหม")
+// Forward declaration
+static void runRules();
+
+// bed1: ค่าดิบล่าสุด + สถิติการรับ
 struct Bed1Raw {
   int vib = 0, onBed = 0, btn = 0; bool shower = false; long ts = 0;
   uint32_t seq = 0, rx = 0, dup = 0, late = 0;
@@ -375,7 +446,7 @@ static bool     cam1Seen = false, pc1Seen = false;
 
 static bool fresh(bool seen, uint32_t rxMs) { return seen && millis() - rxMs < STALE_MS; }
 
-// กันซ้ำ (node_id, boot_id, seq, ts) — QoS 1 ส่งซ้ำได้ · bed1 ที่ไม่มี boot_id ใช้ ts แยกรอบบูต
+// กันซ้ำ (node_id, boot_id, seq, ts)
 struct SeenKey { uint32_t boot; uint32_t seq; long ts; };
 static SeenKey  seenKeys[16];
 static uint8_t  seenPos = 0, seenLen = 0;
@@ -483,7 +554,7 @@ static void saveState() {
   stateDirty = false;
 }
 
-// อ่านตอนบูต (ยังไม่มีเวลา NTP — ตรวจวันอีกทีตอน sync)
+// อ่านตอนบูต
 static void loadState() {
   File f = LittleFS.open(STATE_FILE, "r");
   if (!f) return;
@@ -539,7 +610,7 @@ static void queueAdvance() {
   if (queueCount) queueCount--;
   if (queueCount == 0 || queueHead >= size) { clearQueue(); return; }
 
-  if (queueHead >= QUEUE_COMPACT_AT) {               // ย้ายส่วนที่เหลือไปไฟล์ใหม่
+  if (queueHead >= QUEUE_COMPACT_AT) {
     File src = LittleFS.open(QUEUE_FILE, "r");
     File dst = LittleFS.open("/evq.tmp", "w");
     if (src && dst) {
@@ -559,7 +630,7 @@ static void queueAdvance() {
 
 static void queuePush(const char* line, size_t n) {
   if (!fsOk) { droppedEvents++; return; }
-  if (queueCount >= QUEUE_MAX) {                     // เต็ม → ทิ้งอันเก่าสุด
+  if (queueCount >= QUEUE_MAX) {
     queueAdvance();
     droppedEvents++;
     Serial.println("[fs] queue full → drop oldest");
@@ -610,10 +681,12 @@ static void addTags(JsonObject o, uint8_t tags) {
 
 static void addRaw(JsonObject d) {
   Sensors s = readSensors();
-  d["light"]        = s.ldrRaw;
+  d["light"]        = s.ldrRaw;            // ADC ดิบ 0–4095
+  d["light_dark"]   = ldrIsDark(s.ldrRaw); // ตาม threshold ที่ calibrate แล้ว
   d["light_ts"]     = (long)s.ldrTs;
   d["dist_cm"]      = s.distCm;
-  d["desk_present"] = s.atDesk;
+  d["desk"]         = s.atDesk ? 1 : 0;    // 0 หรือ 1 (สเปก handoff / rubric M1)
+  d["desk_present"] = s.atDesk;            // true/false (แดชบอร์ด Freeboard v1)
   d["desk_ts"]      = (long)s.deskTs;
   d["desk_valid"]   = s.distCm != DIST_NONE;
   if (bed1.seen) {
@@ -624,11 +697,11 @@ static void addRaw(JsonObject d) {
     b["btn"]          = bed1.btn;
     b["shower_on"]    = bed1.shower;
     b["ts"]           = bed1.ts;
-    b["seq"]          = bed1.seq;     // seq ล่าสุดที่ gw1 รับ → เทียบกับ Serial ของ bed1
-    b["rx"]           = bed1.rx;      // ข้อความไม่ซ้ำที่รับ (PDR = rx / seq ของ bed1)
+    b["seq"]          = bed1.seq;
+    b["rx"]           = bed1.rx;
     b["dup"]          = bed1.dup;
     b["late"]         = bed1.late;
-    b["via"]          = bed1.via;     // "espnow" = ESP32→ESP32 ตรง, "mqtt" = ผ่าน Mosquitto
+    b["via"]          = bed1.via;
     b["rx_espnow"]    = bed1.rxEspnow;
     b["rx_mqtt"]      = bed1.rxMqtt;
   }
@@ -656,7 +729,7 @@ static bool publishNetpie(const char* topic, JsonDocument& doc) {
 
 // state snapshot: เมื่อกิจกรรม/private เปลี่ยน + heartbeat 60 วิ (แก้ state_ts)
 static bool publishStateShadow() {
-  if (!timeValid() || !mqttNetpie.connected()) return false;   // ไม่ส่งเวลา 1970 ขึ้น cloud
+  if (!timeValid() || !mqttNetpie.connected()) return false;
   time_t now = time(nullptr);
   Act act = rules.current();
   JsonDocument doc;
@@ -694,13 +767,10 @@ static bool publishRawShadow() {
 }
 
 // ── Event: ส่งสองทาง (docs/rules.md ข้อ last_event) ──
-//  1) @msg/daydial/event  — live event ให้ dashboard/bot ที่เปิดอยู่
-//  2) Shadow data.last_event + timestamp — Feed เก็บเป็นประวัติ (ตัวเลขล้วนเก็บ Datatag ได้)
-//  สำเร็จเมื่อได้ PUBACK ทั้งสองทาง · ส่งซ้ำได้ ผู้รับ upsert ด้วย (event_id, event_rev สูงสุด)
 static bool publishEventLine(const char* line, size_t n) {
   if (!mqttNetpie.connected()) return false;
   JsonDocument ev;
-  if (deserializeJson(ev, line, n)) return true;            // บรรทัดเสีย → ทิ้ง (คืน true ให้คิวเดินต่อ)
+  if (deserializeJson(ev, line, n)) return true;
   if (!publishNetpieRaw(NETPIE_EVENT, line, n)) return false;
 
   JsonDocument doc;
@@ -719,8 +789,6 @@ static bool publishEventLine(const char* line, size_t n) {
   char tags[48];
   serializeJson(ev["tags"], tags, sizeof(tags));
   le["tags_json"]  = tags;
-  // rev 1: จุดใน Feed = เวลา end จริง (ส่งย้อนหลังก็วางถูกที่)
-  // rev > 1: ใช้เวลาที่ส่ง ไม่ให้ทับจุดของ rev เดิมใน Feed
   long long endMs = (long long)(ev["end"] | 0L) * 1000LL;
   int rev = ev["event_rev"] | 1;
   doc["timestamp"] = rev == 1 ? endMs : (long long)time(nullptr) * 1000LL;
@@ -729,7 +797,6 @@ static bool publishEventLine(const char* line, size_t n) {
 
 static void publishEvent(const daydial::Event& e) {
   if (e.start <= 0 || e.end <= e.start - 1) return;
-  // ยอด today_min: rev 1 บวก · rev > 1 ลบส่วนที่ถูกตัด (prevEnd → end)
   if (e.rev == 1) accrue(e.act, e.start, e.end, +1);
   else if (e.prevEnd > e.end) accrue(e.act, e.end, e.prevEnd, -1);
 
@@ -754,7 +821,6 @@ static void publishEvent(const daydial::Event& e) {
   char buf[512];
   size_t n = serializeJson(doc, buf, sizeof(buf));
 
-  // คิวต้องว่างก่อนถึงส่งตรงได้ ไม่งั้นลำดับสลับ (ข้อ 7.1 ข้อ 3)
   bool ok = queueCount == 0 && publishEventLine(buf, n);
   if (!ok) queuePush(buf, n);
   Serial.printf("[event] %s rev%u %lds: %s\n", daydial::actName(e.act), e.rev,
@@ -762,14 +828,13 @@ static void publishEvent(const daydial::Event& e) {
   saveState();
 }
 
-// ส่งคิวย้อนหลังทีละอัน รอ PUBACK แล้วค่อยลบ (ข้อ 7.1 ข้อ 2)
 static void drainQueue(uint32_t now) {
   static uint32_t lastDrain = 0;
   if (queueCount == 0 || !mqttNetpie.connected() || now - lastDrain < DRAIN_GAP_MS) return;
   lastDrain = now;
   char buf[512];
   size_t n = queuePeek(buf, sizeof(buf));
-  if (n == 0) { queueAdvance(); return; }          // บรรทัดว่าง → ข้าม
+  if (n == 0) { queueAdvance(); return; }
   if (publishEventLine(buf, n)) {
     queueAdvance();
     Serial.printf("[fs] resent 1 event (%u ค้าง)\n", queueCount);
@@ -792,11 +857,11 @@ static void publishAlert(const daydial::Alert& a) {
 
 // ── Rules: ป้อนโต๊ะ/แสง → tick → ส่งผล ──
 static void runRules() {
-  if (!timeValid()) return;                        // rules ใช้เวลา Unix จริงเท่านั้น
+  if (!timeValid()) return;
   time_t now = time(nullptr);
   Sensors s = readSensors();
   rules.onDesk(s.deskTs ? s.deskTs : now, s.distCm != DIST_NONE, s.atDesk);
-  rules.onLight(s.ldrTs ? s.ldrTs : now, s.ldrRaw);
+  rules.onLight(s.ldrTs ? s.ldrTs : now, ldrForRules(s.ldrRaw));
 
   static daydial::Output out;
   rules.tick(now, out);
@@ -813,7 +878,7 @@ static void runRules() {
   }
 }
 
-// ── Privacy (สเปกข้อ 4) ──
+// ── Privacy ──
 static void publishPrivacy() {
   if (!mqttLocal.connected()) return;
   JsonDocument doc;
@@ -823,7 +888,6 @@ static void publishPrivacy() {
   o["src"]     = privSrc;
   char buf[192];
   size_t n = serializeJson(doc, buf, sizeof(buf));
-  // retain=true + QoS 1 ให้ bridge ที่เปิดทีหลังได้สถานะทันที
   bool ok = mqttLocal.publish(TOPIC_PRIVACY, buf, (int)n, true, 1);
   Serial.printf("[privacy] %s src=%s publish %s\n", privateMode ? "ON" : "OFF", privSrc, ok ? "OK" : "FAIL");
 }
@@ -831,13 +895,13 @@ static void publishPrivacy() {
 static void setPrivate(bool on, const char* src) {
   privateMode = on;
   privSrc = src;
-  rules.setPrivate(on);                       // private ลำดับ 1 เปลี่ยนทันที
+  rules.setPrivate(on);
   refreshLed();
-  publishPrivacy();                           // ส่งเสมอ ให้ bot ได้คำยืนยันแม้สถานะเดิม
+  publishPrivacy();
   runRules();
 }
 
-// ── ACK ระดับแอป: gw1 รับ bed1 แล้วจริง (ไม่ใช่แค่ broker) ──
+// ── ACK ระดับแอป ──
 static void publishAck(const char* node, const char* ackBoot, uint32_t ackSeq) {
   if (!mqttLocal.connected()) return;
   JsonDocument doc;
@@ -848,12 +912,10 @@ static void publishAck(const char* node, const char* ackBoot, uint32_t ackSeq) {
   o["ack_seq"]     = ackSeq;
   char buf[192];
   size_t n = serializeJson(doc, buf, sizeof(buf));
-  mqttLocal.publish(TOPIC_ACK, buf, (int)n, false, 0);   // QoS 0: แค่ยืนยัน ไม่ต้องรอ
+  mqttLocal.publish(TOPIC_ACK, buf, (int)n, false, 0);
 }
 
 // ── Handlers ของแต่ละ topic ──
-// bed1 มาได้สองทาง: ESP-NOW (ตรง ไม่ผ่านคอม) และ MQTT ผ่าน Mosquitto · ข้อความเดียวกันมี boot_id/seq/ts
-// เดียวกัน → ใช้อันที่มาถึงก่อน อีกอันนับเป็น dup (สเปก 3.1)
 static void handleBed1(JsonDocument& doc, Via via) {
   const char* boot = doc["boot_id"] | "";
   uint32_t seq = doc["seq"] | 0;
@@ -863,7 +925,6 @@ static void handleBed1(JsonDocument& doc, Via via) {
   if (via == Via::EspNow) { bed1.rxEspnow++; bed1.espnowMs = millis(); }
   else                    { bed1.rxMqtt++;   bed1.mqttMs   = millis(); }
   bool dup = seenBefore(fnv1a(boot), seq, ts);
-  // ACK ทางเดียวกับที่รับมา: ESP-NOW ACK ส่งแล้วใน espnow_link.cpp, ทาง MQTT ส่ง daydial/gw/ack
   if (via == Via::Mqtt) publishAck("bed1", boot, seq);
   if (dup) {
     bed1.dup++;
@@ -873,9 +934,9 @@ static void handleBed1(JsonDocument& doc, Via via) {
   bed1.rx++;
   bed1.via = viaName;
 
+  syncTimeIfInvalid(ts);
   time_t now = nowUnix();
   if (!ts) ts = (long)now;
-  // backlog / ข้อความเก่า: นับ PDR อย่างเดียว ไม่ใช้ตัดสินกิจกรรมปัจจุบัน (ข้อ 7.1)
   if ((now && now - ts > (long)(STALE_MS / 1000)) || (bed1.seen && ts < bed1.ts)) {
     bed1.late++;
     return;
@@ -890,12 +951,14 @@ static void handleBed1(JsonDocument& doc, Via via) {
   bed1.seen   = true;
   Serial.printf("[bed1 <- %s] seq=%lu on_bed=%d vib=%d shower=%d\n",
                 viaTag, (unsigned long)seq, bed1.onBed, bed1.vib, bed1.shower);
-  if (timeValid()) rules.onBed(ts, bed1.onBed, (uint32_t)bed1.vib, bed1.shower);
+  if (timeValid()) {
+    rules.onBed(ts, bed1.onBed, (uint32_t)bed1.vib, bed1.shower);
+    runRules();   // ประเมินผลและขยับเข็มทันทีที่ bed1 ส่งมา
+  }
 }
 
 static void onBed1(JsonDocument& doc) { handleBed1(doc, Via::Mqtt); }
 
-// ESP-NOW: linkTask ตอบ ACK แล้ว ที่นี่แค่ตัดสินกฎ
 static void processEspNow() {
   gwlink::Bed1Msg m;
   while (gwlink::poll(m)) {
@@ -905,7 +968,6 @@ static void processEspNow() {
   }
 }
 
-// สรุปทุก 10 วิ ให้เห็นชัดว่า bed1 มาทางไหน และ laptop ต่ออยู่ไหม
 static void printLinkStatus() {
   gwlink::Stats s = gwlink::stats();
   char ms[18] = "-";
@@ -917,25 +979,32 @@ static void printLinkStatus() {
 }
 
 static void onCam1(JsonDocument& doc) {
-  if (privateMode) return;                    // ทิ้ง labels ระหว่าง private (ข้อ 4)
+  if (privateMode) return;
   cam1RxMs = millis();
   cam1Seen = true;
   uint16_t mask = 0;
   for (JsonObject l : doc["labels"].as<JsonArray>())
     if ((l["p"] | 0.0f) >= LABEL_MIN_P) mask |= daydial::labelBit(l["c"] | "");
-  long ts = doc["ts"] | (long)nowUnix();
-  if (timeValid()) rules.onCam(ts, mask);
+  long ts = doc["ts"] | 0L;
+  syncTimeIfInvalid(ts);
+  if (!ts) ts = (long)nowUnix();
+  if (timeValid()) {
+    rules.onCam(ts, mask);
+    runRules();
+  }
 }
 
 static void onPc1(JsonDocument& doc) {
   pc1RxMs = millis();
   pc1Seen = true;
+  long ts = doc["ts"] | 0L;
+  syncTimeIfInvalid(ts);
   if (!timeValid()) return;
-  long ts = doc["ts"] | (long)nowUnix();
+  if (!ts) ts = (long)nowUnix();
   rules.onPc(ts, daydial::pcCatFromString(doc["category"] | ""));
-  // ผล ping มือถือ: null = ยังไม่มีผล/ตัวตรวจเสีย → ไม่ใช้เป็นหลักฐาน outside
   bool valid = !doc["phone_missing_s"].isNull() && !doc["phone_checked_ts"].isNull();
   rules.onPhone(doc["phone_checked_ts"] | 0L, valid, doc["phone_missing_s"] | 0L);
+  runRules();
 }
 
 static void onCmd(JsonDocument& doc) {
@@ -944,13 +1013,20 @@ static void onCmd(JsonDocument& doc) {
   if (strcmp(cmd, "private") == 0) {
     Serial.printf("[CMD] private %s\n", on ? "ON" : "OFF");
     setPrivate(on, "bot");
-  } else if (strcmp(cmd, "activity") == 0) {         // /gym /class (ข้อ 4)
+  } else if (strcmp(cmd, "activity") == 0) {
     const char* a = doc["activity"] | "";
     Act act = !strcmp(a, "gym") ? Act::Gym : !strcmp(a, "class") ? Act::ClassManual : Act::Unknown;
     if (act == Act::Unknown) return;
     Serial.printf("[CMD] %s %s\n", a, on ? "start" : "stop");
     rules.setManual(act, on);
     runRules();
+  } else if (strcmp(cmd, "time") == 0) {
+    long t = doc["ts"] | 0L;
+    if (t >= TIME_VALID_AFTER) {
+      struct timeval tv = { .tv_sec = t, .tv_usec = 0 };
+      settimeofday(&tv, nullptr);
+      Serial.printf("[CMD] time set to %ld\n", t);
+    }
   }
 }
 
@@ -959,8 +1035,6 @@ static const Route ROUTES[] = {
   {TOPIC_BED1, onBed1}, {TOPIC_CAM1, onCam1}, {TOPIC_PC1, onPc1}, {TOPIC_CMD, onCmd},
 };
 
-// lwmqtt ห้าม publish จากใน callback → callback แค่คัดลอกข้อความเข้า inbox
-// แล้ว netTask ประมวลผลหลัง loop() (handler publish ต่อได้ปลอดภัย)
 struct InMsg { char topic[48]; uint16_t len; char payload[1024]; };
 constexpr int INBOX_SIZE = 4;
 static InMsg   inbox[INBOX_SIZE];
@@ -993,13 +1067,12 @@ static void processInbox() {
   }
 }
 
-// ── Connections (ไม่บล็อก loop นาน ลองใหม่ตามรอบ) ──
+// ── Connections ──
 static void ensureConnections(uint32_t now) {
   static uint32_t lastWifi = 0, lastLocal = 0, lastNetpie = 0;
 
   if (WiFi.status() != WL_CONNECTED) {
     if (netpieOnline) { netpieOnline = false; refreshLed(); }
-    // autoReconnect ต่อเองอยู่แล้ว · เรียก begin ซ้ำแค่ทุก 30 วิ ไม่งั้นตัด handshake ที่กำลังทำอยู่
     if (now - lastWifi >= RETRY_WIFI_MS * 3) {
       lastWifi = now;
       Serial.printf("[WiFi] ยังไม่ต่อ \"%s\" (status=%d) → begin ใหม่\n", WIFI_SSID, (int)WiFi.status());
@@ -1014,7 +1087,7 @@ static void ensureConnections(uint32_t now) {
     if (mqttLocal.connect(MQTT_CLIENT_ID, MQTT_USER, MQTT_PASSWORD)) {
       for (const Route& r : ROUTES) mqttLocal.subscribe(r.topic, 1);
       Serial.println("[MQTT-Local] connected + subscribed");
-      publishPrivacy();                       // ทุกครั้งที่ต่อ Mosquitto สำเร็จ (ข้อ 4)
+      publishPrivacy();
     } else {
       Serial.printf("[MQTT-Local] fail err=%d rc=%d\n", mqttLocal.lastError(), mqttLocal.returnCode());
     }
@@ -1026,15 +1099,31 @@ static void ensureConnections(uint32_t now) {
     online = mqttNetpie.connect(NETPIE_CLIENT_ID, NETPIE_TOKEN, NETPIE_SECRET);
     Serial.printf("[NETPIE] connect %s (err=%d rc=%d)\n", online ? "OK" : "FAIL",
                   mqttNetpie.lastError(), mqttNetpie.returnCode());
-    // ข้อ 7.1: ส่ง Shadow ปัจจุบันก่อน แล้ว drainQueue() ส่ง event ย้อนหลังเก่า→ใหม่
     if (online) publishStateShadow();
   }
   if (online != netpieOnline) { netpieOnline = online; refreshLed(); }
 }
 
 // ════════════════════ 9. NET TASK (core 0) ════════════════════
+static void setupOta() {
+  ArduinoOTA.setHostname("daydial-gw1");
+  if (OTA_PASSWORD[0] != '\0') ArduinoOTA.setPassword(OTA_PASSWORD);
+  ArduinoOTA.onStart([]() {
+    Serial.println("[OTA] Start updating firmware...");
+    saveState();                          // เก็บ today_min + กิจกรรมลง flash ก่อนอัปเดต
+    esp_task_wdt_delete(nullptr);         // ปลด WDT ระหว่างแฟลชกันรีบูตกลางคัน
+  });
+  ArduinoOTA.onEnd([]() { Serial.println("\n[OTA] Done, rebooting..."); });
+  ArduinoOTA.onError([](ota_error_t err) {
+    Serial.printf("[OTA] Error[%u]\n", (unsigned)err);
+    esp_task_wdt_add(nullptr);
+  });
+  ArduinoOTA.begin();
+  Serial.println("[OTA] Ready (hostname: daydial-gw1)");
+}
+
 static void netTask(void*) {
-  // บอกสาเหตุที่ต่อ Wi-Fi ไม่ได้ (15 = รหัสผ่านผิด/handshake timeout, 201 = ไม่เจอ SSID, 202 = auth fail)
+  esp_task_wdt_add(nullptr);
   WiFi.onEvent([](arduino_event_id_t e, arduino_event_info_t info) {
     if (e == ARDUINO_EVENT_WIFI_STA_DISCONNECTED)
       Serial.printf("[WiFi] หลุด/ต่อไม่ได้ reason=%u\n", info.wifi_sta_disconnected.reason);
@@ -1042,12 +1131,11 @@ static void netTask(void*) {
       Serial.printf("[WiFi] ต่อแล้ว IP=%s ch=%u\n", WiFi.localIP().toString().c_str(), WiFi.channel());
   });
   WiFi.mode(WIFI_STA);
-  WiFi.setSleep(false);                // modem sleep ทำให้พลาดแพ็กเก็ต ESP-NOW ของ bed1
+  WiFi.setSleep(false);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  configTime(7 * 3600, 0, "pool.ntp.org", "time.nist.gov");   // sync เบื้องหลัง ไม่รอ
+  configTime(7 * 3600, 0, "pool.ntp.org", "time.nist.gov");
 
-  // ESP-NOW ใช้ช่องเดียวกับ AP ที่ gw1 ต่อ · bed1 สแกนหาช่องจาก SSID เอง
   gwlink::Config lc = {LINK_PMK, LINK_LMK, (bool)LINK_ENCRYPT, "bed1", bootId, PIN_LINK_LED};
   if (!gwlink::begin(lc)) Serial.println("[ESP-NOW] init FAIL → bed1 ใช้ได้แค่ทาง MQTT");
 
@@ -1057,7 +1145,7 @@ static void netTask(void*) {
   tlsClient.setInsecure();
   Serial.println("[NETPIE] WARNING: TLS ไม่ตรวจ cert (NETPIE_VERIFY_TLS=0) ห้ามใช้ตอนส่งงาน");
 #endif
-  // laptop ปิด → connect ค้างได้หลายวิ ทำให้ netTask ช้า · จำกัด 800 ms (bed1 ทาง ESP-NOW ไม่ติดเรื่องนี้)
+
   wifiClient.setConnectionTimeout(800);
   mqttLocal.begin(MQTT_HOST, MQTT_PORT, wifiClient);
   mqttLocal.onMessageAdvanced(onMqttMessage);
@@ -1066,11 +1154,17 @@ static void netTask(void*) {
   mqttNetpie.setOptions(30, true, MQTT_CMD_TIMEOUT_MS);
 
   uint32_t lastRaw = 0, lastState = 0, lastSave = 0, lastRules = 0, lastLink = 0;
-  bool     hadTime = false;
+  bool     hadTime = false, otaStarted = false;
   for (;;) {
+    esp_task_wdt_reset();
     uint32_t now = millis();
-    processEspNow();                      // ก่อน ensureConnections: TLS ค้างก็ไม่ทำให้ bed1 ช้า
+    processEspNow();
     ensureConnections(now);
+    if (!otaStarted && WiFi.status() == WL_CONNECTED) {
+      setupOta();
+      otaStarted = true;
+    }
+    if (otaStarted) ArduinoOTA.handle();
     mqttLocal.loop();
     mqttNetpie.loop();
     processInbox();
@@ -1081,7 +1175,6 @@ static void netTask(void*) {
     xTaskNotifyWait(0, UINT32_MAX, &bits, pdMS_TO_TICKS(10));
     if (bits & NOTIFY_PRIV_BTN) setPrivate(!privateMode, "button");
 
-    // NTP เพิ่ง sync → เช็กวันของ today_min ที่โหลดจาก flash แล้วส่ง state ทันที
     if (!hadTime && timeValid()) {
       hadTime = true;
       Serial.println("[NTP] synced");
@@ -1089,7 +1182,10 @@ static void netTask(void*) {
       lastState = 0;
     }
 
-    if (millis() - lastRules >= RULES_TICK_MS) { lastRules = millis(); runRules(); }
+    if (millis() - lastRules >= RULES_TICK_MS || (bits & NOTIFY_SHADOW)) {
+      lastRules = millis();
+      runRules();
+    }
 
     if (lastState == 0 || now - lastState >= HEARTBEAT_MS) {
       if (publishStateShadow()) { lastState = now; lastRaw = now; }
@@ -1114,6 +1210,8 @@ void setup() {
   Serial.printf("[gw1] boot_id=%s\n", bootId);
 
   pinMode(PIN_LDR, INPUT);
+  analogReadResolution(12);                     // ADC 12-bit (0–4095) ตาม handoff 02
+  analogSetPinAttenuation(PIN_LDR, ADC_11db);   // รองรับแรงดัน 0–3.3 V เต็มช่วงบน GPIO 34 (ADC1)
   pinMode(PIN_TRIG, OUTPUT);
   pinMode(PIN_ECHO, INPUT);
   pinMode(PIN_BTN_PRIV, INPUT_PULLUP);
@@ -1122,7 +1220,6 @@ void setup() {
   pinMode(PIN_LED_B, OUTPUT);
   refreshLed();
 
-  // ข้อ 7.1 gw1 ไฟดับ: อ่านสถานะ + today_min + คิว event จาก flash
   fsOk = LittleFS.begin(true);
   if (fsOk) { loadState(); loadQueue(); }
   else      Serial.println("[fs] LittleFS mount FAIL → ไม่มีคิว event");
@@ -1131,11 +1228,24 @@ void setup() {
   dialQueue = xQueueCreate(4, sizeof(uint8_t));
   attachInterrupt(digitalPinToInterrupt(PIN_ECHO), onEchoEdge, CHANGE);
 
-  uint8_t g = (uint8_t)daydial::actGroup(rules.current());   // เข็มชี้กลุ่มก่อนไฟดับ (ค่าเริ่มต้น other)
+  uint8_t g = (uint8_t)daydial::actGroup(rules.current());
   xQueueSend(dialQueue, &g, 0);
+
+  // ตั้งค่า Task Watchdog Timer (รองรับทั้ง ESP-IDF 4.x และ 5.x)
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
+  esp_task_wdt_config_t wdtCfg = {
+    .timeout_ms = WDT_TIMEOUT_S * 1000,
+    .idle_core_mask = 0,
+    .trigger_panic = true,
+  };
+  if (esp_task_wdt_reconfigure(&wdtCfg) != ESP_OK) esp_task_wdt_init(&wdtCfg);
+#else
+  esp_task_wdt_init(WDT_TIMEOUT_S, true);
+#endif
+  Serial.printf("[WDT] enabled (%ds timeout)\n", WDT_TIMEOUT_S);
 
   xTaskCreatePinnedToCore(netTask, "net", 16384, nullptr, 1, &netTaskHandle, 0);
   xTaskCreatePinnedToCore(ioTask,  "io",  4096,  nullptr, 3, nullptr,        1);
 }
 
-void loop() { vTaskDelete(nullptr); }   // งานทั้งหมดอยู่ใน task แล้ว
+void loop() { vTaskDelete(nullptr); }

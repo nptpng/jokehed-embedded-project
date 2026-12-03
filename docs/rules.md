@@ -154,22 +154,6 @@ mosquitto_sub -h localhost -u <user> -P <pass> -t daydial/node/bed1 -t daydial/g
 
 ## 9. รันเทสต์
 
-`platformio.ini` เป็นไฟล์ของ Phonlaphat ให้เพิ่ม 2 env นี้ต่อท้าย (มีอยู่แล้วใน zip ที่แก้ให้):
-
-```ini
-[env:native]
-platform         = native
-test_build_src   = yes
-build_src_filter = -<*> +<rules.cpp>
-build_flags      = -std=gnu++11 -Wall -DUNITY_SUPPORT_64
-
-[env:native_win]
-platform         = windows_x86
-test_build_src   = yes
-build_src_filter = -<*> +<rules.cpp>
-build_flags      = -std=gnu++11 -Wall -DUNITY_SUPPORT_64
-```
-
 ```bash
 cd firmware/gateway
 pio test -e native_win     # Windows (PlatformIO โหลด MinGW ให้เอง)
