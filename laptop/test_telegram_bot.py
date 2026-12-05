@@ -79,5 +79,78 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(a["cmd"], "private")
 
 
+# Fri 4 Dec 2026 20:00 Thai time
+MIDNIGHT_4DEC = 1_796_317_200              # Thai midnight 4 Dec 2026 (= 3 Dec 17:00 UTC)
+WEEK_NOW = MIDNIGHT_4DEC + 20 * 3600
+
+
+def feed(events):
+    """Mock Feed reply in KairosDB form: one series per datatag, joined by timestamp."""
+    series = {a: [] for a in tb.FEED_ATTRS.values()}
+    for ev in events:
+        ts = ev.pop("_ts", ev["end"]) * 1000
+        for k, attr in tb.FEED_ATTRS.items():
+            if k in ev:
+                series[attr].append([ts, ev[k]])
+    return {"queries": [{"sample_size": 0, "results": [
+        {"name": "gw1", "group_by": [{"name": "tag", "tags": ["attr"], "group": {"attr": a}}],
+         "tags": {"attr": [a]}, "values": v} for a, v in series.items()]}]}
+
+
+def ev(group, start, end, no, rev=1, ts=None):
+    d = {"group_code": tb.GROUPS.index(group), "start": start, "end": end, "event_no": no, "event_rev": rev}
+    if ts:
+        d["_ts"] = ts
+    return d
+
+
+class WeekTest(unittest.TestCase):
+    def test_now_is_4_dec(self):
+        self.assertEqual(str(tb.week_days(WEEK_NOW)[-1]), "2026-12-04")
+        self.assertEqual(str(tb.week_days(WEEK_NOW)[0]), "2026-11-28")
+
+    def test_totals_and_midnight_split(self):
+        m = MIDNIGHT_4DEC
+        events = tb.feed_to_events(feed([
+            ev("sleep", m - 2 * 3600, m + 6 * 3600, 1),          # 22:00 3 Dec → 06:00 4 Dec
+            ev("study", m + 9 * 3600, m + 11 * 3600, 2),         # 2 h on 4 Dec
+            ev("study", m + 9 * 3600, m + 11 * 3600, 2),         # QoS 1 duplicate
+            ev("entertainment", m - 30 * 86400, m - 30 * 86400 + 600, 3),   # too old, ignored
+        ]))
+        rows = dict(tb.week_totals(events, WEEK_NOW))
+        days = list(rows)
+        self.assertEqual(rows[days[-2]]["sleep"], 120)
+        self.assertEqual(rows[days[-1]]["sleep"], 360)
+        self.assertEqual(rows[days[-1]]["study"], 120)
+        self.assertEqual(sum(rows[days[0]].values()), 0)
+
+    def test_highest_rev_wins(self):
+        m = MIDNIGHT_4DEC
+        events = tb.feed_to_events(feed([
+            ev("other", m + 3600, m + 7200, 5),
+            ev("other", m + 3600, m + 5400, 5, rev=2, ts=m + 8000),   # sleep backdate cut it to 30 min
+        ]))
+        self.assertEqual(tb.week_totals(events, WEEK_NOW)[-1][1]["other"], 30)
+
+    def test_format(self):
+        m = MIDNIGHT_4DEC
+        rows = tb.week_totals(tb.feed_to_events(feed([ev("sleep", m - 3600, m + 7 * 3600, 1)])), WEEK_NOW)
+        txt = tb.format_week(rows, today_from_shadow=True)
+        self.assertIn("28/11 – 04/12", txt)
+        self.assertIn("ศ. 04/12", txt)
+        self.assertIn("ไม่มีข้อมูล", txt)
+        self.assertIn("8 ชม.", txt)            # 7-day sleep total
+        self.assertIn("gw1", txt)
+
+    def test_query_window(self):
+        q = tb.feed_query("gw1-id", WEEK_NOW)
+        self.assertEqual(q["start_absolute"], (MIDNIGHT_4DEC - 6 * 86400) * 1000)
+        self.assertEqual(q["metrics"][0]["name"], "gw1-id")
+
+    def test_empty_feed(self):
+        self.assertEqual(tb.feed_to_events({}), [])
+        self.assertIn("ไม่มีข้อมูล", tb.format_week(tb.week_totals([], WEEK_NOW)))
+
+
 if __name__ == "__main__":
     unittest.main()
