@@ -12,7 +12,7 @@
 //   linkTask    prio 2  ESP-NOW: หา gw1, ส่ง, รอ ACK 500 ms, retry, backlog
 //   mqttTask    prio 1  (เฉพาะ BED1_USE_MQTT 1)
 //
-//  Pins: KY-002 vibration GPIO 27 · KY-032 IR GPIO 26 (OUT=0 มีคน) · ปุ่มอาบน้ำ GPIO 25 · LED บนบอร์ด GPIO 2
+//  Pins: KY-002 vibration GPIO 4 (D4) · KY-032 IR GPIO 5 (D5, OUT=0 มีคน) · ปุ่มอาบน้ำ KY-004 GPIO 21 (D21) · LED บนบอร์ด GPIO 2
 //  Libraries: ArduinoJson 7 (+ 256dpi MQTT ถ้าเปิด MQTT)
 // ============================================================
 #include <Arduino.h>
@@ -46,13 +46,13 @@
   #define LINK_CHANNEL 0
 #endif
 #ifndef PIN_VIB
-  #define PIN_VIB 27
+  #define PIN_VIB 4                    // D4
 #endif
 #ifndef PIN_IR
-  #define PIN_IR 26
+  #define PIN_IR 5                     // D5 (strapping pin แต่ input ใช้ได้ปกติ)
 #endif
 #ifndef PIN_BTN
-  #define PIN_BTN 25
+  #define PIN_BTN 21                   // D21
 #endif
 #ifndef PIN_LED
   #define PIN_LED 2
@@ -83,6 +83,15 @@
 #ifndef IR_DEBUG
   #define IR_DEBUG 1
 #endif
+#ifndef BTN_ACTIVE_LEVEL
+  #define BTN_ACTIVE_LEVEL LOW         // ระดับตอน "กด": KY-004 / ปุ่มต่อลง GND = LOW · ถ้าโมดูลให้ HIGH ตอนกด ตั้ง HIGH
+#endif
+#ifndef VIB_DEBUG
+  #define VIB_DEBUG 1                  // พิมพ์ [VIB] ทุก DEBUG_LOG_MS: ขา KY-002 + พัลส์ที่นับได้ในรอบ 5 วิตอนนี้
+#endif
+#ifndef DEBUG_LOG_MS
+  #define DEBUG_LOG_MS 2000            // [IR] กับ [VIB] พิมพ์ทุกกี่ ms (เดิม 500 เร็วจนอ่านไม่ทัน) · อยากช้าอีกตั้ง 3000–5000
+#endif
 
 #if BED1_USE_MQTT
   #include <MQTT.h>
@@ -92,8 +101,10 @@ static_assert(sizeof(LINK_PMK) - 1 == 16, "LINK_PMK ต้องยาว 16 ต
 static_assert(sizeof(LINK_LMK) - 1 == 16, "LINK_LMK ต้องยาว 16 ตัวอักษร");
 
 constexpr uint32_t SAMPLE_PERIOD_MS = 5000;   // สเปก: ทุก 5 วิ
-constexpr uint32_t IR_DEBUG_MS      = 500;
+constexpr uint32_t IR_DEBUG_MS      = DEBUG_LOG_MS;
 static_assert(IR_ACTIVE_LEVEL == LOW || IR_ACTIVE_LEVEL == HIGH, "IR_ACTIVE_LEVEL must be LOW or HIGH");
+static_assert(BTN_ACTIVE_LEVEL == LOW || BTN_ACTIVE_LEVEL == HIGH, "BTN_ACTIVE_LEVEL must be LOW or HIGH");
+static bool btnPressed() { return digitalRead(PIN_BTN) == BTN_ACTIVE_LEVEL; }
 static_assert(IR_SAMPLE_MS >= 1 && IR_SAMPLE_MS <= 200, "IR_SAMPLE_MS must be 1..200 ms");
 static_assert(IR_ON_N >= 1 && IR_ON_N <= 50, "IR_ON_N must be 1..50");
 static_assert(IR_OFF_MS >= 0 && IR_OFF_MS <= 600000, "IR_OFF_MS must be 0..600000");
@@ -112,6 +123,10 @@ constexpr uint32_t VIB_MIN_GAP_US   = 5000;   // นับพัลส์ห่�
 struct Sample { uint32_t seq; uint16_t len; char json[232]; };      // ≤ 250 B ต่อแพ็กเก็ต ESP-NOW
 struct RxPkt  { uint8_t mac[6]; uint8_t len; char data[250]; };
 struct Entry  { Sample s; uint8_t tries; uint32_t lastTx; };
+// prototype ที่เขียนเอง: กัน Arduino IDE เอา prototype ไปวางก่อน struct (error "Sample does not name a type")
+static Sample buildSample(int onBed, int btn, uint8_t windowS, uint32_t& vibOut);
+static Entry& at(int i);
+static void pushSample(const Sample& s);
 
 static const uint8_t BCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
@@ -121,7 +136,8 @@ static QueueHandle_t mqttQ;
 #endif
 static TaskHandle_t  sensorTaskH = nullptr;
 
-static volatile uint32_t vibPulses = 0;
+static volatile uint32_t vibPulses = 0;   // พัลส์ในรอบ sample (ล้างทุกครั้งที่ส่ง)
+static volatile uint32_t vibTotal  = 0;   // พัลส์สะสมตั้งแต่บูต (ใช้กับ [VIB] เท่านั้น)
 static portMUX_TYPE      vibMux    = portMUX_INITIALIZER_UNLOCKED;
 static volatile bool     showerOn  = false;
 static char              bootId[12];
@@ -153,6 +169,7 @@ static void IRAM_ATTR onVib() {
   lastVibUs = now;
   portENTER_CRITICAL_ISR(&vibMux);
   vibPulses = vibPulses + 1;
+  vibTotal  = vibTotal + 1;                         // นับสะสมตั้งแต่บูต (ไม่ล้าง) ไว้ดูใน [VIB]
   portEXIT_CRITICAL_ISR(&vibMux);
 }
 
@@ -164,22 +181,23 @@ static void IRAM_ATTR onBtn() {
 }
 
 // ════════ buttonTask (prio 3) ════════
-// ปุ่มอาบน้ำ: ขาหนึ่ง → GPIO 25, อีกขา → GND (INPUT_PULLUP: ปล่อย = HIGH, กด = LOW)
+// ปุ่มอาบน้ำ KY-004: S → GPIO 21, + (กลาง) → 3.3 V, − → GND (กด = LOW, ตั้ง BTN_ACTIVE_LEVEL ได้)
+//   ปุ่มเปล่า 2 ขา: ขาหนึ่ง → GPIO 21, อีกขา → GND ก็ใช้ได้ (INPUT_PULLUP ในชิป)
 // กด 1 ครั้ง = สลับ shower ON/OFF (สเปก: press start / press stop) แล้วส่ง sample ทันที (btn=1)
 static void buttonTask(void*) {
   uint32_t t;
   for (;;) {
-    xQueueReceive(btnQ, &t, portMAX_DELAY);                    // ISR ส่ง tick ตอนขาลง
+    xQueueReceive(btnQ, &t, portMAX_DELAY);                    // ISR ส่ง tick ตอนเริ่มกด
     vTaskDelay(pdMS_TO_TICKS(BTN_DEBOUNCE_MS));
     while (xQueueReceive(btnQ, &t, 0) == pdTRUE) {}           // ทิ้ง bounce
-    if (digitalRead(PIN_BTN) != LOW) continue;                 // แค่สัญญาณรบกวน ไม่ได้กดจริง
+    if (!btnPressed()) continue;                               // แค่สัญญาณรบกวน ไม่ได้กดจริง
 
     showerOn = !showerOn;
     Serial.printf("[BTN] กดปุ่มอาบน้ำ → shower %s\n", showerOn ? "ON (เริ่มอาบ)" : "OFF (อาบเสร็จ)");
     xTaskNotify(sensorTaskH, NOTIFY_BTN, eSetBits);
 
     // รอปล่อยปุ่มก่อน (กดค้าง = นับครั้งเดียว) แล้วกัน bounce ตอนปล่อย
-    while (digitalRead(PIN_BTN) == LOW) vTaskDelay(pdMS_TO_TICKS(10));
+    while (btnPressed()) vTaskDelay(pdMS_TO_TICKS(10));
     vTaskDelay(pdMS_TO_TICKS(BTN_DEBOUNCE_MS));
     while (xQueueReceive(btnQ, &t, 0) == pdTRUE) {}
   }
@@ -260,9 +278,25 @@ static void sensorTask(void*) {
 #if IR_DEBUG
     if (now - lastIrDebug >= IR_DEBUG_MS) {
       lastIrDebug = now;
-      Serial.printf("[IR] raw=%d detected=%d on_bed=%d on=%u/%u off_in=%ld ms\n",
+      Serial.printf("[IR] raw=%d detected=%d on_bed=%d on=%u/%u off_in=%ld ms | BTN GPIO%d=%s\n",
                     raw, raw == IR_ACTIVE_LEVEL, (int)ir.onBed, ir.count, (unsigned)IR_ON_N,
-                    ir.onBed ? (long)IR_OFF_MS - (long)(now - ir.lastSeen) : -1L);
+                    ir.onBed ? (long)IR_OFF_MS - (long)(now - ir.lastSeen) : -1L,
+                    PIN_BTN, btnPressed() ? "กดอยู่" : "ปล่อย");
+    }
+#endif
+#if VIB_DEBUG
+    static uint32_t lastVibDebug = 0, lastVibTotal = 0;
+    if (now - lastVibDebug >= IR_DEBUG_MS) {
+      lastVibDebug = now;
+      portENTER_CRITICAL(&vibMux);
+      uint32_t pulses = vibPulses;                               // แค่ดู ไม่ล้าง (buildSample ล้างทุก 5 วิ)
+      uint32_t total  = vibTotal;
+      portEXIT_CRITICAL(&vibMux);
+      uint32_t newPulses = total - lastVibTotal;                 // พัลส์ใหม่ตั้งแต่บรรทัดก่อน
+      lastVibTotal = total;
+      Serial.printf("[VIB] raw=%d pulses=%lu (+%lu ใน %.1f วิ) %s\n", digitalRead(PIN_VIB),
+                    (unsigned long)pulses, (unsigned long)newPulses, IR_DEBUG_MS / 1000.0f,
+                    newPulses == 0 ? "นิ่ง" : newPulses < 5 ? "ขยับนิดหน่อย" : "สั่นมาก");
     }
 #endif
     bool btn = bits & NOTIFY_BTN;
@@ -435,8 +469,11 @@ static void linkTask(void*) {
           if (scanCh) setChannel(scanCh);
         }
         sendHello();
-        digitalWrite(PIN_LED, !digitalRead(PIN_LED));         // กะพริบช้า = กำลังหา gw1
-        Serial.printf("[LINK] -> hello (broadcast) ch=%u รอ gw1...\n", (unsigned)curCh);
+        static uint32_t lastHelloLog = 0;                     // ส่ง hello ทุก 400 ms แต่พิมพ์แค่ทุก DEBUG_LOG_MS
+        if (now - lastHelloLog >= DEBUG_LOG_MS) {
+          lastHelloLog = now;
+          Serial.printf("[LINK] -> hello (broadcast) ch=%u รอ gw1...\n", (unsigned)curCh);
+        }
       }
     } else {
       // ── รอ ACK ──
@@ -515,7 +552,7 @@ void setup() {
 
   pinMode(PIN_VIB, INPUT_PULLUP);    // ไม่มี pull-up ขาลอย → นับพัลส์มั่วเป็นพัน
   pinMode(PIN_IR, INPUT_PULLUP);
-  pinMode(PIN_BTN, INPUT_PULLUP);
+  pinMode(PIN_BTN, BTN_ACTIVE_LEVEL == LOW ? INPUT_PULLUP : INPUT_PULLDOWN);   // ปล่อย = ไม่ลอย
   pinMode(PIN_LED, OUTPUT);
 
   btnQ  = xQueueCreate(8, sizeof(uint32_t));
@@ -543,9 +580,9 @@ void setup() {
   Serial.printf(" IR: active=%s on=%u×%u ms off=%u ms → on_bed 0/1\n",
                 IR_ACTIVE_LEVEL == LOW ? "LOW" : "HIGH", (unsigned)IR_ON_N, (unsigned)IR_SAMPLE_MS,
                 (unsigned)IR_OFF_MS);
-  Serial.printf(" ปุ่มอาบน้ำ GPIO %d = %s\n", PIN_BTN,
-                digitalRead(PIN_BTN) == HIGH ? "HIGH (ปล่อยอยู่ ปกติ)"
-                                             : "LOW (!! ค้างกด/ต่อสายผิด: ขาปุ่มต้องไป GPIO กับ GND)");
+  Serial.printf(" ปุ่มอาบน้ำ GPIO %d = %s (กด = %s)\n", PIN_BTN,
+                btnPressed() ? "กดอยู่ (!! ค้าง/ต่อสายผิด หรือ BTN_ACTIVE_LEVEL กลับด้าน)" : "ปล่อยอยู่ ปกติ",
+                BTN_ACTIVE_LEVEL == LOW ? "LOW" : "HIGH");
 #if BED1_USE_MQTT
   Serial.println(" MODE: ESP-NOW + MQTT (สองทาง ตามสเปก 3.1)");
 #else
@@ -564,7 +601,7 @@ void setup() {
   addPeer(BCAST, false);
 
   attachInterrupt(digitalPinToInterrupt(PIN_VIB), onVib, CHANGE);
-  attachInterrupt(digitalPinToInterrupt(PIN_BTN), onBtn, FALLING);
+  attachInterrupt(digitalPinToInterrupt(PIN_BTN), onBtn, BTN_ACTIVE_LEVEL == LOW ? FALLING : RISING);
 
   xTaskCreatePinnedToCore(sensorTask, "sensor", 4096, nullptr, 2, &sensorTaskH, 1);
   xTaskCreatePinnedToCore(buttonTask, "button", 3072, nullptr, 3, nullptr, 1);
