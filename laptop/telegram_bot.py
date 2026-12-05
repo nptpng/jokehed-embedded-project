@@ -8,6 +8,8 @@ What it does (docs/message-format.md v1.4, section 4; docs/rules.md section 5):
   * /private           (bot → gw1)  → daydial/gw/cmd {"cmd":"private","on":...}
   * /gym, /class       (bot → gw1)  → daydial/gw/cmd {"cmd":"activity","activity":...,"on":...}
   * /today             reads today_min from the gw1 Shadow on NETPIE (REST API)
+  * /week              last 7 Thai days per group, from last_event points in the gw1 Feed
+                       (docs/rules.md section 6); today's row comes from today_min in the Shadow
   * /status            broker + privacy state
 
 Rules:
@@ -32,6 +34,7 @@ import secrets
 import threading
 import time
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -55,6 +58,19 @@ ACTIVITY_TH = {
     "eating": "กินข้าว", "reading": "อ่านหนังสือ", "game": "เล่นเกม", "video": "ดูวิดีโอ",
     "work": "ทำงาน", "social": "โซเชียล", "computer": "ใช้คอม", "phone": "เล่นมือถือ",
     "desk": "นั่งที่โต๊ะ", "outside": "นอกห้อง", "away": "ไม่อยู่ที่โต๊ะ",
+}
+
+THAI_TZ = timezone(timedelta(hours=7))    # day boundaries for /today and /week (no DST in Thailand)
+WEEK_DAYS = 7
+DAY_TH = ["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."]   # Monday first, like datetime.weekday()
+# Feed datatags of last_event (docs/rules.md section 6). The names must match the Datatags
+# set on gw1 in NETPIE; change them here if Phonlaphat named them differently.
+FEED_ATTRS = {
+    "group_code": "last_event.group_code",
+    "start": "last_event.start",
+    "end": "last_event.end",
+    "event_no": "last_event.event_no",
+    "event_rev": "last_event.event_rev",
 }
 
 ALERT_COOLDOWN_S = 30 * 60
@@ -108,6 +124,103 @@ def format_today(data: dict) -> str:
         m = int(today.get(g, 0))
         bar = "▇" * (round(10 * m / total) if total else 0)
         lines.append(f"{GROUP_TH[g]}: {fmt_minutes(m)} {bar}")
+    return "\n".join(lines)
+
+
+def feed_to_events(resp: dict) -> list[dict]:
+    """KairosDB-style Feed reply → one dict per event revision.
+    Each datatag is its own series; points of one event share the same timestamp (rev 1 = end,
+    rev > 1 = send time), so they are joined by timestamp."""
+    attr_to_key = {v: k for k, v in FEED_ATTRS.items()}
+    by_ts: dict = {}
+    for q in resp.get("queries", []):
+        for res in q.get("results", []):
+            attr = None
+            for g in res.get("group_by", []):
+                attr = (g.get("group") or {}).get("attr") or attr
+            if attr is None:
+                tags = (res.get("tags") or {}).get("attr") or []
+                attr = tags[0] if len(tags) == 1 else None
+            key = attr_to_key.get(attr)
+            if key is None:
+                continue
+            for ts, val in res.get("values", []):
+                by_ts.setdefault(ts, {})[key] = val
+    out = []
+    for ev in by_ts.values():
+        if all(k in ev for k in ("group_code", "start", "end")):
+            out.append(ev)
+    return out
+
+
+def dedupe_events(events: list[dict]) -> list[dict]:
+    """QoS 1 and the LittleFS queue can resend; a sleep backdate sends event_rev+1.
+    Keep the highest event_rev per event. event_id is a string and not in the Feed, so the key is
+    (event_no, start): start never changes between revisions, and it tells boots apart."""
+    best: dict = {}
+    for ev in events:
+        key = (ev.get("event_no"), int(ev["start"]))
+        if key not in best or ev.get("event_rev", 1) >= best[key].get("event_rev", 1):
+            best[key] = ev
+    return list(best.values())
+
+
+def week_days(now: float, days: int = WEEK_DAYS) -> list:
+    """The last `days` Thai dates, oldest first, ending today."""
+    today = datetime.fromtimestamp(now, THAI_TZ).date()
+    return [today - timedelta(days=i) for i in range(days - 1, -1, -1)]
+
+
+def week_totals(events: list[dict], now: float, days: int = WEEK_DAYS) -> list[tuple]:
+    """Events → [(date, {group: minutes})] for the last `days` Thai days, oldest first.
+    An event that crosses midnight (sleep) is split between the two days."""
+    dates = week_days(now, days)
+    totals = {d: {g: 0.0 for g in GROUPS} for d in dates}
+    for ev in dedupe_events(events):
+        try:
+            group = GROUPS[int(ev["group_code"])]
+        except (IndexError, ValueError, TypeError):
+            group = "other"
+        start, end = int(ev["start"]), int(ev["end"])
+        t = start
+        while t < end:
+            d = datetime.fromtimestamp(t, THAI_TZ).date()
+            next_midnight = datetime.combine(d + timedelta(days=1), datetime.min.time(), THAI_TZ).timestamp()
+            seg_end = min(end, int(next_midnight))
+            if d in totals:
+                totals[d][group] += (seg_end - t) / 60
+            t = seg_end
+    return [(d, {g: int(round(v)) for g, v in totals[d].items()}) for d in dates]
+
+
+GROUP_ICON = {g: GROUP_TH[g].split()[0] for g in GROUPS}
+
+
+def format_week(rows: list[tuple], today_from_shadow: bool = False) -> str:
+    """[(date, {group: minutes})] → /week text: one line per day, then 7-day totals per group."""
+    if not rows:
+        return "ยังไม่มีข้อมูลสัปดาห์นี้"
+    first, last = rows[0][0], rows[-1][0]
+    lines = [f"🗓 สรุป 7 วัน ({first:%d/%m} – {last:%d/%m})", ""]
+    week = {g: 0 for g in GROUPS}
+    for d, mins in rows:
+        tracked = sum(mins.values())
+        for g in GROUPS:
+            week[g] += mins.get(g, 0)
+        head = f"{DAY_TH[d.weekday()]} {d:%d/%m}"
+        if not tracked:
+            lines.append(f"{head}  — ไม่มีข้อมูล")
+            continue
+        parts = [f"{GROUP_ICON[g]}{fmt_minutes(mins[g])}" for g in GROUPS if mins.get(g)]
+        lines.append(f"{head}  " + " · ".join(parts))
+    total = sum(week.values())
+    days_with_data = sum(1 for _, m in rows if sum(m.values())) or 1
+    lines += ["", "รวม 7 วัน (เฉลี่ยต่อวันที่มีข้อมูล)"]
+    for g in GROUPS:
+        bar = "▇" * (round(10 * week[g] / total) if total else 0)
+        lines.append(f"{GROUP_TH[g]}: {fmt_minutes(week[g])} (~{fmt_minutes(week[g] // days_with_data)}/วัน) {bar}")
+    if today_from_shadow:
+        lines += ["", "วันนี้ใช้ยอดล่าสุดจาก gw1 (รวมกิจกรรมที่ยังทำอยู่)"]
     return "\n".join(lines)
 
 
@@ -183,6 +296,7 @@ class Config:
     netpie_client_id: str = ""
     netpie_token: str = ""
     netpie_alias: str = ""   # gw1 device alias, when the bot uses its own NETPIE device
+    netpie_gw1_client_id: str = ""   # gw1 Client ID = Feed metric name for /week (empty → bot's own)
 
     @staticmethod
     def load() -> "Config":
@@ -207,6 +321,7 @@ class Config:
             netpie_client_id=os.getenv("NETPIE_BOT_CLIENT_ID", ""),
             netpie_token=os.getenv("NETPIE_BOT_TOKEN", ""),
             netpie_alias=os.getenv("NETPIE_GW1_ALIAS", ""),
+            netpie_gw1_client_id=os.getenv("NETPIE_GW1_CLIENT_ID", ""),
         )
 
 
@@ -224,6 +339,37 @@ def fetch_shadow(cfg: Config) -> dict:
     r.raise_for_status()
     body = r.json()
     return body.get("data", body)
+
+
+NETPIE_FEED_URL = "https://ds.netpie.io/feed/api/v1/datapoints/query"
+
+
+def feed_query(metric: str, now: float, days: int = WEEK_DAYS) -> dict:
+    """Feed query body (KairosDB format, docs.netpie.io/device-api.html, Data Store API).
+    Starts at Thai midnight `days - 1` days ago. A Feed point sits at the event's end, so a
+    sleep that began before the window but ended inside it is still found (and cut at midnight)."""
+    first = week_days(now, days)[0]
+    start = datetime.combine(first, datetime.min.time(), THAI_TZ).timestamp()
+    return {
+        "start_absolute": int(start * 1000),
+        "end_absolute": int(now * 1000) + 60_000,
+        "metrics": [{
+            "name": metric,
+            "tags": {"attr": list(FEED_ATTRS.values())},
+            "group_by": [{"name": "tag", "tags": ["attr"]}],
+            "order": "asc",
+        }],
+    }
+
+
+def fetch_feed(cfg: Config, now: float) -> dict:
+    """POST the Feed query for the last 7 days of last_event points."""
+    import requests
+    metric = cfg.netpie_gw1_client_id or cfg.netpie_client_id
+    r = requests.post(NETPIE_FEED_URL, json=feed_query(metric, now), timeout=10,
+                      headers={"Authorization": f"Device {cfg.netpie_client_id}:{cfg.netpie_token}"})
+    r.raise_for_status()
+    return r.json()
 
 
 # ════════════════════ the bot ════════════════════
@@ -304,6 +450,7 @@ class DayDialBot:
         await update.message.reply_text(
             "DayDial bot\n"
             "/today – สรุปเวลาวันนี้ 6 กลุ่ม\n"
+            "/week – สรุป 7 วันล่าสุด\n"
             "/private [on|off] – เปิด/ปิดโหมดส่วนตัว (กล้องหยุด)\n"
             "/gym [on|off] – เริ่ม/หยุดจับเวลาออกกำลังกาย\n"
             "/class [on|off] – เริ่ม/หยุดจับเวลาเรียน\n"
@@ -370,6 +517,32 @@ class DayDialBot:
                 self.manual[a] = data["manual"] == a
         await update.message.reply_text(format_today(data))
 
+    async def cmd_week(self, update, context):
+        if not self._mine(update):
+            return
+        if not (self.cfg.netpie_client_id and self.cfg.netpie_token):
+            await update.message.reply_text("ยังไม่ได้ตั้ง NETPIE_BOT_CLIENT_ID / NETPIE_BOT_TOKEN ใน .env")
+            return
+        now = time.time()
+        try:
+            feed = await asyncio.to_thread(fetch_feed, self.cfg, now)
+        except Exception as e:  # network / auth errors → tell the user, keep running
+            log.warning("feed fetch failed: %s", e)
+            await update.message.reply_text("⚠️ อ่านประวัติจาก NETPIE Feed ไม่ได้ ลองใหม่อีกครั้ง")
+            return
+        rows = week_totals(feed_to_events(feed), now)
+        # Today: today_min in the Shadow also counts the activity still running, so prefer it
+        from_shadow = False
+        try:
+            data = await asyncio.to_thread(fetch_shadow, self.cfg)
+            today_min = data.get("today_min")
+            if isinstance(today_min, dict) and data.get("day") == f"{rows[-1][0]:%Y-%m-%d}":
+                rows[-1] = (rows[-1][0], {g: int(today_min.get(g, 0)) for g in GROUPS})
+                from_shadow = True
+        except Exception as e:
+            log.info("shadow fetch for /week failed, today from Feed only: %s", e)
+        await update.message.reply_text(format_week(rows, from_shadow))
+
     async def cmd_status(self, update, context):
         if not self._mine(update):
             return
@@ -380,7 +553,7 @@ class DayDialBot:
     async def _post_init(self, app):
         self.loop = asyncio.get_running_loop()
         await app.bot.set_my_commands([
-            ("today", "สรุปเวลาวันนี้"), ("private", "โหมดส่วนตัว on/off"),
+            ("today", "สรุปเวลาวันนี้"), ("week", "สรุป 7 วัน"), ("private", "โหมดส่วนตัว on/off"),
             ("gym", "ออกกำลังกาย on/off"), ("class", "เรียน on/off"), ("status", "สถานะ"),
         ])
 
@@ -389,7 +562,7 @@ class DayDialBot:
         self.app = Application.builder().token(self.cfg.token).post_init(self._post_init).build()
         for name, fn in [("start", self.cmd_help), ("help", self.cmd_help), ("private", self.cmd_private),
                          ("gym", self.cmd_gym), ("class", self.cmd_class), ("today", self.cmd_today),
-                         ("status", self.cmd_status)]:
+                         ("week", self.cmd_week), ("status", self.cmd_status)]:
             self.app.add_handler(CommandHandler(name, fn))
         self.mqtt.connect_async(self.cfg.mqtt_host, self.cfg.mqtt_port, keepalive=60)
         self.mqtt.loop_start()
