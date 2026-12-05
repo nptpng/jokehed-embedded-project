@@ -1,0 +1,10 @@
+# laptop/requirements.txt — yolo_bridge.py + tools/pc_watcher.py (owner: Pornpipat)
+# pip install -r laptop/requirements.txt
+# (telegram_bot.py has its own file: laptop/requirements-bot.txt)
+ultralytics>=8.1          # YOLOv8n, pre-trained COCO (installs torch)
+opencv-python>=4.8
+numpy>=1.24
+requests>=2.31
+paho-mqtt>=2.0,<3
+python-dotenv>=1.0
+psutil>=5.9               # pc_watcher: process name of the foreground window

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>DayDial — ไฟล์ที่ต้องพิมพ์</title>
+<style>
+@page { size: A4; margin: 14mm 15mm; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #17222e; font-family: "Leelawadee UI", Tahoma, sans-serif; font-size: 12pt; line-height: 1.5; }
+.page { page-break-after: always; }
+.page:last-child { page-break-after: auto; }
+h1 { font-size: 22pt; margin: 0 0 1mm; }
+h2 { font-size: 15pt; margin: 5mm 0 2mm; }
+.lead { font-size: 12.5pt; margin: 0 0 4mm; color: #3c4954; }
+.rules { display: flex; gap: 3mm; margin: 0 0 4mm; }
+.rules div { flex: 1; border: 1.5px solid #17222e; border-radius: 3mm; padding: 2mm 3mm; text-align: center; font-weight: 700; font-size: 12pt; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border-bottom: 1px solid #cfd6dd; padding: 1.4mm 2mm; text-align: left; vertical-align: middle; }
+th { font-size: 10.5pt; background: #eef1f4; }
+td.pic { width: 30mm; } td.pic img { width: 26mm; height: 15mm; object-fit: contain; display: block; }
+td.n { font-size: 15pt; font-weight: 700; width: 9mm; text-align: center; }
+code { font-family: Consolas, monospace; font-size: 11.5pt; font-weight: 700; }
+.plate { display: inline-block; min-width: 9mm; text-align: center; font-weight: 700; border-radius: 2mm; padding: 0 2mm; color: #fff; background: #17222e; }
+.first { background: #fbecd9; }
+.box { border: 2px solid #c7700f; background: #fbecd9; border-radius: 3mm; padding: 3mm 4mm; margin: 4mm 0; font-size: 12pt; }
+ol { margin: 1mm 0; padding-left: 7mm; } li { margin: 1.5mm 0; }
+.foot { color: #5a6672; font-size: 10pt; margin-top: 4mm; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <h1>DayDial — ไฟล์ที่ต้องพิมพ์</h1>
+  <p class="lead">พิมพ์ทุกไฟล์ในโฟลเดอร์ <code>stl/</code> <b>ไฟล์ละ 1 ชิ้น</b> รวม 9 ชิ้น · เครื่อง Bambu Lab A1</p>
+  <div class="rules"><div>เส้น PLA</div><div>ไม่ใช้ support</div><div>ไม่ต้องหมุนชิ้นงาน</div><div>รวม ~9–11 ชม. · ~300&nbsp;g</div></div>
+  <table>
+    <tr><th>#</th><th>รูป</th><th>ไฟล์</th><th>ขนาด (mm)</th><th>เวลา</th><th>เพลต</th></tr>
+    <tr><td class="n">1</td><td class="pic"><img src="img/1_box-body.png" alt=""></td><td><code>1_box-body.stl</code><br>กล่องนาฬิกา</td><td>180 × 160 × 90</td><td>~4.5–6 ชม.</td><td><span class="plate">1</span></td></tr>
+    <tr><td class="n">2</td><td class="pic"><img src="img/2_back-lid.png" alt=""></td><td><code>2_back-lid.stl</code><br>ฝาหลังนาฬิกา</td><td>180 × 160 × 7.6</td><td>~1–1.5 ชม.</td><td><span class="plate">2</span></td></tr>
+    <tr><td class="n">3</td><td class="pic"><img src="img/3_dial.png" alt=""></td><td><code>3_dial.stl</code><br>หน้าปัด</td><td>104 × 52 × 1.6</td><td>~20 นาที</td><td><span class="plate">2</span></td></tr>
+    <tr><td class="n">4</td><td class="pic"><img src="img/4_needle.png" alt=""></td><td><code>4_needle.stl</code><br>เข็ม</td><td>53 × 9 × 1.6</td><td>~5 นาที</td><td><span class="plate">2</span></td></tr>
+    <tr><td class="n">5</td><td class="pic"><img src="img/5_lens-plug.png" alt=""></td><td><code>5_lens-plug.stl</code><br>ฝาปิดเลนส์</td><td>23 × 18 × 3.4</td><td>~5 นาที</td><td><span class="plate">2</span></td></tr>
+    <tr><td class="n">6</td><td class="pic"><img src="img/6_bed1-box.png" alt=""></td><td><code>6_bed1-box.stl</code><br>กล่อง bed1</td><td>174 × 64 × 44</td><td>~1.5–2 ชม.</td><td><span class="plate">3</span></td></tr>
+    <tr><td class="n">7</td><td class="pic"><img src="img/7_bed1-lid.png" alt=""></td><td><code>7_bed1-lid.stl</code><br>ฝากล่อง bed1</td><td>174 × 64 × 6.6</td><td>~40–50 นาที</td><td><span class="plate">3</span></td></tr>
+    <tr><td class="n">8</td><td class="pic"><img src="img/8_ky032-holder.png" alt=""></td><td><code>8_ky032-holder.stl</code><br>ที่ยึดเซนเซอร์</td><td>52 × 21 × 6</td><td>~15 นาที</td><td><span class="plate">3</span></td></tr>
+    <tr><td class="n">9</td><td class="pic"><img src="img/9_ky002-holder.png" alt=""></td><td><code>9_ky002-holder.stl</code><br>ที่ยึดเซนเซอร์</td><td>23 × 22 × 6</td><td>~10 นาที</td><td><span class="plate">3</span></td></tr>
+  </table>
+  <p class="foot">เวลาเป็นค่าประมาณ ค่าจริงดูใน Bambu Studio หลังกด Slice</p>
+</section>
+
+<section class="page">
+  <h1>วิธีพิมพ์</h1>
+
+  <h2>1. ตั้งค่าใน Bambu Studio</h2>
+  <table>
+    <tr><th>ค่า</th><th>ตั้งเป็น</th></tr>
+    <tr><td>Printer</td><td><b>Bambu Lab A1</b> · nozzle 0.4</td></tr>
+    <tr><td>Filament</td><td><b>PLA</b> (Bambu PLA Basic หรือ Generic PLA)</td></tr>
+    <tr><td>Plate</td><td>Textured PEI Plate</td></tr>
+    <tr><td>Process</td><td><b>0.20mm Standard</b> @BBL A1</td></tr>
+    <tr><td>Wall loops</td><td><b>4</b> (กล่อง + ฝา) · ชิ้นอื่นใช้ค่าเดิม</td></tr>
+    <tr><td>Infill</td><td><b>15%</b></td></tr>
+    <tr><td>Support</td><td><b>ปิด</b></td></tr>
+  </table>
+
+  <h2>2. แบ่งพิมพ์เป็น 3 เพลต</h2>
+  <table>
+    <tr><th>เพลต</th><th>ไฟล์</th><th>เวลา</th></tr>
+    <tr><td><span class="plate">1</span></td><td>1 (ชิ้นใหญ่ ใช้ทั้งเพลต)</td><td>~4.5–6 ชม.</td></tr>
+    <tr><td><span class="plate">2</span></td><td>2 + 3 + 4 + 5</td><td>~1.5–2 ชม.</td></tr>
+    <tr><td><span class="plate">3</span></td><td>6 + 7 + 8 + 9</td><td>~2.5–3 ชม.</td></tr>
+  </table>
+
+  <div class="box"><b>ถ้า Slice แล้วไฟล์ 1 (กล่องนาฬิกา) นานเกิน ~8 ชม. ให้เช็ก:</b><br>Process = <b>0.20mm Standard</b> (ไม่ใช่ 0.08 / 0.12 Fine) · ความเร็ว = <b>Standard</b> (ไม่ใช่ Silent) · Infill <b>15%</b> · Support <b>ปิด</b> · ไม่ได้หมุนชิ้นงาน · เส้น <b>PLA</b><br>อยากเร็วขึ้นอีก: ใช้ <b>0.28mm Extra Draft</b> กับไฟล์ 1, 2, 6, 7 (เร็วขึ้นประมาณ 30% ผิวหยาบขึ้นเล็กน้อย)</div>
+
+  <h2>3. ขั้นตอน</h2>
+  <ol>
+    <li><b>File → Import</b> → เลือกไฟล์ของเพลตนั้นจากโฟลเดอร์ <code>stl/</code></li>
+    <li>กด <b>Arrange</b> ให้ชิ้นงานไม่ทับกัน (ไม่ต้องหมุนชิ้นงาน)</li>
+    <li>กด <b>Slice plate</b></li>
+    <li>กด <b>Print plate</b> (ส่งทาง Wi-Fi) หรือ <b>Export plate sliced file</b> แล้วคัดลอกลง microSD</li>
+    <li>รอแผ่นฐานเย็น แล้วงอแผ่นฐานเบาๆ เพื่อแกะชิ้นงาน</li>
+  </ol>
+</section>
+</body>
+</html>
