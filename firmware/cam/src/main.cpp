@@ -24,16 +24,30 @@
 #ifndef FORCE_AP
   #define FORCE_AP 0
 #endif
+// Picture direction (set 1 in config.h when cam1 is mounted upside down: VFLIP 1 + HMIRROR 1 = 180 deg)
+#ifndef CAM_VFLIP
+  #define CAM_VFLIP 0
+#endif
+#ifndef CAM_HMIRROR
+  #define CAM_HMIRROR 0
+#endif
+// Robustness: in fallback AP mode (Wi-Fi lost / hotspot off), restart and try WIFI_SSID again after this time,
+// but only while nobody is connected to the AP (so setup through "cam1-test" still works)
+#ifndef AP_RETRY_MS
+  #define AP_RETRY_MS 60000
+#endif
 
 // cam1: ESP32-CAM ถ่ายอย่างเดียว ให้ laptop/yolo_bridge.py ดึงรูปทุก5วิ
 //   port 80: /capture = jpeg 1 รูป   /status = json   / = หน้าดูภาพ
 //   port 81: /stream = ภาพสด (แยก task ของตัวเอง -> เปิดภาพสดค้างไว้ /capture ก็ยังใช้ได้)
 // ดัดแปลงจากตัวอย่าง CameraWebServer ของ Espressif (arduino-esp32) - อ้างในreport
 // wifi: ต่อ WIFI_SSID (dhcp) ไม่ติด20วิ -> เปิด AP "cam1-test" ที่ 192.168.4.1 แทน  รูปส่งแค่ในวงนี้ ไม่ออกเน็ต
+//       AP แล้วไม่มีใครต่อ AP_RETRY_MS (60 วิ) -> รีสตาร์ตลอง WIFI_SSID ใหม่ (hotspot หลุดแล้วกลับมา = ต่อเองได้)
 WebServer server(80);
 WebServer ss(81);  // ภาพสด
 uint32_t n=0;
 bool ap=false;
+uint32_t apSince=0;
 
 bool cam_init() {
   camera_config_t c={};
@@ -61,7 +75,10 @@ bool cam_init() {
     c.grab_mode=CAMERA_GRAB_WHEN_EMPTY;
     Serial.println("no PSRAM -> Tools > PSRAM: Enabled");
   }
-  return esp_camera_init(&c)==ESP_OK;
+  if (esp_camera_init(&c)!=ESP_OK) return false;
+  sensor_t *s=esp_camera_sensor_get();  // OV2640 flips the picture itself (stream, /capture, YOLO all get it)
+  if (s) { s->set_vflip(s, CAM_VFLIP); s->set_hmirror(s, CAM_HMIRROR); }
+  return true;
 }
 
 void capture() {
@@ -114,6 +131,7 @@ void start_ap() {
   WiFi.mode(WIFI_AP);
   WiFi.softAP(AP_SSID,AP_PASS);
   ap=true;
+  apSince=millis();
   Serial.printf("\n[AP] ต่อ wifi \"%s\" รหัส %s แล้วเปิด http://%s/\n",AP_SSID,AP_PASS,WiFi.softAPIP().toString().c_str());
 }
 
@@ -170,5 +188,11 @@ void loop() {
   if (!ap&&WiFi.status()!=WL_CONNECTED) {
     Serial.println("wifi lost, reconnect");
     wifi();
+  }
+  // AP fallback (not FORCE_AP): nobody on the AP for AP_RETRY_MS -> restart = try the hotspot again
+  if (ap&&!FORCE_AP&&millis()-apSince>AP_RETRY_MS&&WiFi.softAPgetStationNum()==0) {
+    Serial.println("[AP] no client, retry wifi -> restart");
+    delay(100);
+    ESP.restart();
   }
 }
