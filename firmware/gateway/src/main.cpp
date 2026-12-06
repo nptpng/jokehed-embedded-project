@@ -97,6 +97,9 @@ static_assert(sizeof(LINK_LMK) - 1 == 16, "LINK_LMK ต้องยาว 16 ต
 #endif
 
 // Thresholds
+#ifndef DIAL_REVERSED
+  #define DIAL_REVERSED 0         // 1 = servo turns the other way to the dial labels → send 180 - angle (set in config.h)
+#endif
 #ifndef SERVO_PWM_OFF_MS
   #define SERVO_PWM_OFF_MS 1000   // M7 safety
 #endif
@@ -172,7 +175,9 @@ constexpr uint32_t QUEUE_COMPACT_AT   = 32768;  // head เลยเท่าน
 constexpr uint32_t SAVE_PERIOD_MS     = 300000; // เซฟ today_min ลง flash ทุก 5 นาที (+ ทุกครั้งที่ปิด event)
 
 constexpr uint32_t RULES_TICK_MS      = 1000;   // ป้อนโต๊ะ/แสงให้ rules และเรียก tick ทุก 1 วิ
-constexpr float    LABEL_MIN_P        = 0.5f;   // conf ขั้นต่ำของ YOLO (bridge กรองแล้ว กันไว้อีกชั้น)
+#ifndef LABEL_MIN_P
+  #define LABEL_MIN_P 0.5f                      // conf ขั้นต่ำของ YOLO (bridge กรองแล้ว กันไว้อีกชั้น) · ตั้งใหม่ใน config.h ให้ตรง YOLO_CONF
+#endif
 
 // ════════════════════ 2. SHARED STATE (io ↔ net) ════════════════════
 struct Sensors {
@@ -242,7 +247,10 @@ static void updateUltrasonic() {
   int cm = DIST_NONE;
   if (echoReady) {
     cm = echoWidthUs / 58;            // µs → cm
-    if (cm < 2 || cm > 400) cm = DIST_NONE;
+    if (cm < 2) cm = DIST_NONE;
+    else if (cm > 400) cm = 400;      // echo มาแต่ไกลเกินระยะ = ไม่มีใครที่โต๊ะ (ยัง valid → away) · ไม่มี echo เลย = 999 อ่านไม่ได้
+  } else if (digitalRead(PIN_ECHO) == HIGH) {
+    cm = 400;                         // pulse ยังไม่จบ (> 60 ms ≈ > 10 m) = ไม่เจอวัตถุ · สาย ECHO หลุด = LOW (divider ดึงลง GND) → ยัง 999
   }
   history[idx] = cm;
   idx = (idx + 1) % 5;
@@ -323,7 +331,8 @@ static void dialMoveTo(uint8_t g) {
     return;
   }
   dialGroup = (int8_t)g;
-  int angle = daydial::groupAngle((Group)g);
+  int angle = daydial::groupAngle((Group)g);   // มุมบนหน้าปัด (15 = sleep ซ้ายสุด)
+  if (DIAL_REVERSED) angle = 180 - angle;      // servo ติดกลับด้าน → กลับมุมที่ส่งจริง
   if (!servoOn) servo.attach(PIN_SERVO);
   servo.write(angle);
   servoOn = true;

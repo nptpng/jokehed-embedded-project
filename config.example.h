@@ -31,9 +31,10 @@
 #define PIN_ECHO         14               // Ultrasonic ECHO (via 1k/2k divider)
 #define PIN_SERVO        13               // SG90 servo signal (LEDC PWM)
 #define PIN_BTN_PRIV     25               // Privacy button (INPUT_PULLUP)
-#define PIN_LED_R        26               // RGB LED Red
-#define PIN_LED_G        27               // RGB LED Green
-#define PIN_LED_B        33               // RGB LED Blue (14 is ECHO now)
+#define PIN_LED_R        26               // Red status LED (the only LED since 5 Dec): ON = offline or private
+#define PIN_LED_G        27               // not connected since 5 Dec (old RGB green)
+#define PIN_LED_B        33               // not connected since 5 Dec (old RGB blue; 14 is ECHO)
+// Full pin map: docs/hardware-pins.md
 
 // ---- MQTT Topics ----
 #define TOPIC_BED1       "daydial/node/bed1"
