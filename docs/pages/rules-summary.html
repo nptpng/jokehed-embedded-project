@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DayDial กฎกิจกรรม</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
+<style>
+/* VOICE: clear team reference card, calm, exact.
+   IDEA: the DayDial clock face itself: 6 coloured groups on a half dial.
+   PICTURE: the dial with the needle; click a group to see its activities.
+   COLOUR and TYPE: white / deep night, the 6 dashboard group colours as the only hues; IBM Plex Sans Thai.
+   LAYOUT: dial + group list first, then priority ladder, then timing rules and alerts. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10141b);--ink:light-dark(#17222e,#e8edf3);--mute:light-dark(#5a6672,#9aa7b4);--line:light-dark(#dfe4ea,#2a323d);--soft:light-dark(#f4f6f8,#18202a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",Tahoma,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h2{font-size:24px;margin:0 0 12px}
+.sub{color:var(--mute);margin:0 0 20px;max-width:70ch}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center}
+.dial svg{width:100%;height:auto;display:block}
+.dial text{font:600 15px "IBM Plex Sans Thai",sans-serif}
+.seg{cursor:pointer;transition:opacity .2s}.seg:focus{outline:none}.seg:focus-visible path{stroke:var(--ink);stroke-width:3}
+.dim .seg:not(.on){opacity:.28}
+.groups{display:grid;gap:8px}
+.g{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;align-items:start;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-align:left;color:inherit;font:inherit;min-height:44px}
+.g:focus-visible{outline:3px solid var(--ink)}
+.g.on{border-color:var(--c);box-shadow:inset 5px 0 0 var(--c)}
+.g b{display:block}.g small{color:var(--mute);font-size:14px}
+.deg{font-weight:700;color:#fff;background:var(--c);border-radius:6px;text-align:center;padding:2px 0;white-space:nowrap}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td.p{font-weight:700;font-size:20px;width:56px;text-align:center}
+.chip{display:inline-block;color:#fff;background:var(--c);border-radius:20px;padding:0 10px;font-size:14px;font-weight:600;white-space:nowrap}
+tr.hide{display:none}
+.act{font-weight:700}
+.src{color:var(--mute);font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--soft);border-radius:12px;padding:16px 18px}
+.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0}
+.big{font-size:28px;font-weight:700;line-height:1.1;margin-bottom:6px}
+.note{color:var(--mute);font-size:14px;margin-top:14px}
+.reset{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:8px;padding:6px 12px;min-height:36px;cursor:pointer;margin-bottom:10px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start;width:auto}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px;font-weight:600}.stack td:empty{display:none}td.p{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band">
+  <h1>DayDial: เข็มชี้อะไร เมื่อไหร่</h1>
+  <p class="sub">gw1 ตัดสินกิจกรรมทุก 5 วินาที ไล่จากลำดับ 1 ลงไป กฎแรกที่ตรงชนะ เข็มชี้ <b>กลุ่ม</b> (6 ตำแหน่ง) ไม่ใช่กิจกรรม กดกลุ่มบนหน้าปัดเพื่อดูกิจกรรมในกลุ่มนั้น</p>
+  <div class="hero">
+    <div class="dial" id="dial"></div>
+    <div class="groups" id="groups"></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>ลำดับกฎ (บนสุดชนะ)</h2>
+  <button class="reset" id="reset" type="button">แสดงทุกกลุ่ม</button>
+  <table class="stack" id="rules">
+    <thead><tr><th>ลำดับ</th><th>กิจกรรม</th><th>เงื่อนไข</th><th>ใช้ข้อมูล</th><th>เข็ม</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<section class="band">
+  <h2>เข็มขยับเมื่อไหร่</h2>
+  <div class="cards">
+    <div class="card"><div class="big">~20 วินาที</div><h3>กฎอัตโนมัติ (ลำดับ 4–8)</h3><p>ตัดสินทุก 5 วิ เก็บ 5 ผลล่าสุด เปลี่ยนเมื่อ <b>4 ใน 5</b> ตรงกัน กันเข็มสั่น</p></div>
+    <div class="card"><div class="big">ทันที</div><h3>ผู้ใช้สั่ง (ลำดับ 1–3)</h3><p>ปุ่ม privacy, <code>/private</code>, <code>/gym</code>, <code>/class</code>, ปุ่มอาบน้ำ เปลี่ยนทันทีทั้งตอนเข้าและออก</p></div>
+    <div class="card"><div class="big">กลุ่มเดิม = ไม่ขยับ</div><h3>เปลี่ยนในกลุ่มเดียวกัน</h3><p>เช่น reading → work (Study ทั้งคู่) เข็มอยู่ที่ 45° เหมือนเดิม</p></div>
+    <div class="card"><div class="big">&lt; 1 นาที</div><h3>กิจกรรมสั้น</h3><p>ไม่สร้าง event บน cloud · A → B สั้น → A = ต่อ A · A → B สั้น → C = เวลา B ยกให้ C</p></div>
+    <div class="card"><div class="big">หลายอย่างพร้อมกัน</div><h3>Multitask</h3><p>ลำดับ 6 ตรงหลายกฎ → ใช้กิจกรรมที่อยู่ก่อน และติด tag <code>multitask</code> ถ้าเห็น ≥ 3 ใน 5 ผล เช่น กินข้าวขณะดูวิดีโอ</p></div>
+    <div class="card"><div class="big">1 วินาที</div><h3>ความปลอดภัย (M7)</h3><p>หลังหมุน 1 วิ ตัด PWM ของ servo (detach) ไม่ค้างแรง ไม่ร้อน · บูตใหม่ชี้กิจกรรมที่บันทึกใน LittleFS</p></div>
+  </div>
+  <p class="note">โน้ตบุ๊กดับ: ไม่มี YOLO และ pc1 → โต๊ะเป็น desk / unknown แต่กฎเตียงยังทำงานผ่าน ESP-NOW · กล้องดับแต่ ultrasonic เห็นคนและ pc1 ยังสด → ใช้ category ของ pc1</p>
+</section>
+
+<section class="band">
+  <h2>แจ้งเตือน Telegram</h2>
+  <table class="stack">
+    <thead><tr><th>แจ้งเตือน</th><th>เมื่อ</th><th>นับใหม่เมื่อ</th></tr></thead>
+    <tbody>
+      <tr><td class="act">sitting_too_long</td><td>ultrasonic เห็นคนต่อเนื่อง <b>60 นาที</b></td><td>ไม่เห็นคน 60 วิ (ลุกจริง)</td></tr>
+      <tr><td class="act">entertainment_too_long</td><td>game / video ต่อเนื่อง <b>90 นาที</b></td><td>ออกจาก game / video</td></tr>
+      <tr><td class="act">too_dark_reading</td><td>reading และ LDR ≤ 1500 ต่อเนื่อง <b>30 วิ</b></td><td>เลิกอ่าน หรือไฟสว่าง</td></tr>
+    </tbody>
+  </table>
+  <p class="note">แต่ละชนิดเตือนได้ 1 ครั้งต่อ 30 นาที · ที่มา: <code>docs/rules.md</code>, <code>firmware/gateway/src/rules.cpp</code>, <code>main.cpp</code></p>
+</section>
+
+<script>
+{
+const G=[
+ {k:'sleep',n:'Sleep',th:'นอน',a:15,c:'#3F4FA8'},
+ {k:'study',n:'Study',th:'เรียน / งาน',a:45,c:'#178270'},
+ {k:'ent',n:'Fun',th:'บันเทิง',a:75,c:'#E07B24'},
+ {k:'eat',n:'Eat',th:'กิน',a:105,c:'#C9A21E'},
+ {k:'out',n:'Out',th:'นอกห้อง',a:135,c:'#4F8FC4'},
+ {k:'other',n:'Other',th:'อื่นๆ',a:165,c:'#7D8792'}];
+const R=[
+ [1,'private','ปุ่ม privacy หรือ /private','ปุ่ม gw1, bot','other'],
+ [2,'gym','/gym (สั่งเอง)','bot','out'],
+ [2,'class','/class (สั่งเอง)','bot','study'],
+ [3,'shower','shower_on = true จาก bed1 (ปุ่มกดเริ่ม/กดจบ) · ข้อมูลเตียงเก่ากว่า 15 วิ = จบ','ปุ่ม bed1','other'],
+ [4,'sleeping','IR เห็นคนบนเตียง และ vib = 0 ต่อเนื่อง 20 นาที (5 นาทีถ้า LDR ≤ 1500 ห้องมืด) · เวลาเริ่ม = ขยับครั้งสุดท้าย','KY-032, KY-002, KY-018','sleep'],
+ [4,'nap','sleeping ที่เริ่ม 09:00–17:59 และยาวไม่ถึง 90 นาที (ตัดสินตอนจบ)','เหมือน sleeping','sleep'],
+ [5,'bed_rest','IR เห็นคนบนเตียง แต่ยังขยับ / ไม่ถึงเกณฑ์นอน','KY-032, KY-002','other'],
+ [6,'eating','person + bowl หรือ person + cup ที่ไม่มีคอมและหนังสือ','YOLO','eat'],
+ [6,'reading','person + book','YOLO','study'],
+ [6,'class / work','person + keyboard / mouse / laptop + pc1 = class (Zoom) หรือ work (VS Code)','YOLO + pc1','study'],
+ [6,'game / video / social','person + keyboard / mouse / laptop + pc1 = game, video (YouTube) หรือ social','YOLO + pc1','ent'],
+ [6,'computer','เหมือนข้างบน แต่ pc1 ไม่สด หรือ category = other','YOLO','study'],
+ [6,'phone','person + cell phone และไม่มี book','YOLO','ent'],
+ [6,'desk','กล้องหรือ ultrasonic เห็นคน แต่ไม่ตรงกฎข้างบน','YOLO, HC-SR04','other'],
+ [7,'outside','มือถือหายจาก Wi-Fi เกิน 10 นาที (ผล ping ไม่เก่ากว่า 2 นาที) และโต๊ะว่าง','ping บนโน้ตบุ๊ก','out'],
+ [8,'away','โต๊ะว่าง เตียงว่าง ยังไม่ถึงเกณฑ์ outside','HC-SR04, KY-032','other'],
+ [8,'unknown','ข้อมูลไม่พอ เช่น ultrasonic อ่านไม่ได้และข้อมูลเตียงเก่า','—','other']];
+const gk=Object.fromEntries(G.map(g=>[g.k,g]));
+const W=520,H=300,cx=260,cy=270,r1=110,r2=230;
+const pt=(deg,r)=>{const t=deg*Math.PI/180;return [cx-r*Math.cos(t),cy-r*Math.sin(t)]};
+const seg=g=>{const a=g.a-15,b=g.a+15,[x1,y1]=pt(a,r2),[x2,y2]=pt(b,r2),[x3,y3]=pt(b,r1),[x4,y4]=pt(a,r1);
+ return `M${x1} ${y1}A${r2} ${r2} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 0 0 ${x4} ${y4}Z`};
+const dial=document.getElementById('dial');
+dial.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="หน้าปัด DayDial 6 กลุ่ม">
+ ${G.map(g=>{const [tx,ty]=pt(g.a,(r1+r2)/2);return `<g class="seg" data-k="${g.k}" tabindex="0" role="button" aria-label="${g.n} ${g.a} องศา">
+  <path d="${seg(g)}" fill="${g.c}" stroke="var(--bg)" stroke-width="2"/>
+  <text x="${tx}" y="${ty-4}" text-anchor="middle" fill="#fff">${g.n}</text>
+  <text x="${tx}" y="${ty+14}" text-anchor="middle" fill="#fff" style="font-size:12px;font-weight:400">${g.a}°</text></g>`}).join('')}
+ <g id="needle" style="transition:transform .5s;transform-origin:${cx}px ${cy}px">
+  <path d="M${cx-6} ${cy} L${cx-r2+28} ${cy-2} L${cx-r2+28} ${cy+2} L${cx+6} ${cy}Z" fill="var(--ink)"/></g>
+ <circle cx="${cx}" cy="${cy}" r="12" fill="var(--ink)"/>
+</svg>`;
+document.getElementById('groups').innerHTML=G.map(g=>{
+ const acts=R.filter(x=>x[4]===g.k).map(x=>x[1]).join(', ');
+ return `<button class="g" type="button" data-k="${g.k}" style="--c:${g.c}"><span class="deg">${g.a}°</span><span><b>${g.n} · ${g.th}</b><small>${acts}</small></span></button>`}).join('');
+document.querySelector('#rules tbody').innerHTML=R.map(x=>{const g=gk[x[4]];
+ return `<tr data-k="${g.k}"><td class="p">${x[0]}</td><td class="act">${x[1]}</td><td>${x[2]}</td><td class="src">${x[3]}</td><td><span class="chip" style="--c:${g.c}">${g.n} ${g.a}°</span></td></tr>`}).join('');
+const needle=document.getElementById('needle');
+let cur=null;
+const pick=k=>{cur=(k===cur)?null:k;
+ dial.classList.toggle('dim',!!cur);
+ document.querySelectorAll('.seg,.g').forEach(e=>e.classList.toggle('on',e.dataset.k===cur));
+ document.querySelectorAll('#rules tbody tr').forEach(t=>t.classList.toggle('hide',!!cur&&t.dataset.k!==cur));
+ needle.style.transform=`rotate(${(cur?gk[cur].a:90)}deg)`;};
+document.querySelectorAll('.seg,.g').forEach(e=>{e.addEventListener('click',()=>pick(e.dataset.k));
+ e.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pick(e.dataset.k)}})});
+document.getElementById('reset').addEventListener('click',()=>{cur='x';pick('x')});
+needle.style.transform='rotate(90deg)';
+}
+</script>
+</body>
+</html>

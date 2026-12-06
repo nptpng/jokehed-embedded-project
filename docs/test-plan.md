@@ -8,7 +8,7 @@ Metric scripts: `tools/metrics/` (see its README). Run `netpie_logger.py` during
 
 ## 1. Before each test
 - [ ] gw1, bed1, cam1 on USB power (port ≥ 1 A). Laptop on charger, **sleep off**, clock synced.
-- [ ] Laptop: Mosquitto, `yolo_bridge.py`, `telegram_bot.py`, `pc_watcher.py` running.
+- [ ] Laptop: MQTT broker (amqtt on the main laptop, see `laptop-setup.md`), `yolo_bridge.py`, `telegram_bot.py`, `pc_watcher.py` running.
 - [ ] Dashboard open. Telegram open on a phone.
 - [ ] `netpie_logger.py` running. bed1 Serial log with `serial_log.py` (if bed1 is near the laptop).
 - [ ] Write the start time, place and firmware commit in the test log (section 6).
@@ -69,7 +69,13 @@ Metric scripts: `tools/metrics/` (see its README). Run `netpie_logger.py` during
 ## 6. Test log
 | Date / time | Test ID | Place | Firmware commit | What happened | Proof file |
 |---|---|---|---|---|---|
-| | | | | | |
+| 6 Dec 06:07–07:40 | N1–N4, N6, N7 + phone, bed rest | PM's room, phone hotspot | b9768d8 + uncommitted gw1 fixes (YOLO label limit 0.35 via config.h; ultrasonic > 400 cm = nobody) | All PASS after 2 gw1 fixes: reading, phone, eating, work, video, away, shower on/off, bed rest, privacy on/off. Before the fixes reading / phone / video / away failed (gw1 dropped labels < 0.5; no echo = "cannot read" → unknown). YOLOv8s, conf 0.35. | `tools/metrics/logs/activity_test_20261206_0607.csv`, `activity_test_20261206_0733.csv` |
+| 6 Dec 07:42:58–08:10 | L1 24 h run (try 1, stopped) | PM's room, phone hotspot TestD | same as above | Hotspot dropped ~07:53. gw1 + bed1 recovered by themselves; **cam1 did not** (after 20 s it went to its setup AP "cam1-test" and never retried) → needed a USB replug. Run stopped. | `tools/metrics/logs/netpie_20261206_0742.csv` |
+| 6 Dec ~08:05 | cam1 fix | same | + uncommitted cam1 fix: in fallback AP with no client for 60 s → restart and try the hotspot again (`AP_RETRY_MS`) | cam1 reflashed (COM7) + replug | — |
+| 6 Dec ~08:08 | F1 (short) | same | same | Hotspot off ~90 s, then on. PC back on TestD; cam1 restarted by itself and back on the hotspot (no replug); gw1 same boot_id, `queued_events = 0`; bed1 ESP-NOW kept sending. **Pass.** | logger output |
+| 6 Dec 08:10:52–08:30 | L1 24 h run (try 2, stopped) | PM's room, phone hotspot TestD | b9768d8 + uncommitted gw1 + cam1 fixes | Stopped for a servo test: the needle was wrong for some groups. gw1 also restarted by itself ~08:26. | `tools/metrics/logs/netpie_20261206_0810.csv` |
+| 6 Dec ~08:30 | R2 servo check | same | test sketch | Servo mounted reversed (15° pointed at "Other"). Reversed sweep (180 − angle): all 6 labels correct. Fix: `DIAL_REVERSED 1` in gw1 config.h (code default 0); needle reset at 90° = dial middle. **Pass after fix** (eating → 75° → "Eat"). | — |
+| 6 Dec 08:40:20 → | L1 24 h run (try 3, start) | PM's room, phone hotspot TestD | b9768d8 + uncommitted gw1 (label limit, 400 cm, `DIAL_REVERSED`) + cam1 (Wi-Fi retry) fixes | Start. All 5 parts online, queued 0, dropped 0. PC never sleeps on AC; Windows Update paused until 8 Dec. | `tools/metrics/logs/netpie_20261206_0840.csv` |
 
 ## 7. Schedule (3–8 Dec)
 | Day | Tests |

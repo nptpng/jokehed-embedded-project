@@ -71,7 +71,7 @@ If something does not fit, measure your part with a ruler or caliper and tell me
 2. Front panel parts, from the inside: SG90 into the window (shaft toward the front, between the ribs) → hot glue. HC-SR04, KY-018, LED and button: push into their holes, then hot glue or double-sided tape. Connect them to the breadboard with **male–female jumper wires**.
 3. ESP32-CAM: tape the camera module behind the Ø 12 hole, lens in the centre.
 4. Glue the dial on the front, around the servo top. Push the servo horn onto the shaft and glue the needle on the horn.
-5. Turn the servo with the code to 15° and 165°. If the needle goes the wrong way, turn the dial, or tell Pornpipat / Phonlaphat to change the angle order in the code.
+5. Turn the servo with the code to 15° and 165°. If the needle goes the wrong way, set `#define DIAL_REVERSED 1` in gw1 `config.h` (the code then sends 180 − angle; done on the real clock 6 Dec). Set the needle with the servo held at 90° so it points at the dial middle.
 6. Run the USB cables (gw1 and cam1) through the notch in the lid. Push the lid in. If it is loose, use a small piece of tape.
 
 ### bed1

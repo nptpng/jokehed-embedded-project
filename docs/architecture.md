@@ -15,10 +15,10 @@ flowchart LR
         cam1["cam1 · ESP32-CAM<br/>OV2640 camera"]
         gw1["gw1 · ESP32<br/>KY-018 LDR · HC-SR04 ultrasonic<br/>rules + timer (C++)"]
         servo["SG90 servo dial<br/>6 groups"]
-        ui["Privacy button · RGB LED"]
+        ui["Privacy button · red LED"]
     end
     subgraph laptop["Laptop (room Wi-Fi, fixed IP)"]
-        yolo["yolo_bridge.py<br/>YOLOv8n COCO"]
+        yolo["yolo_bridge.py<br/>YOLOv8s COCO, conf ≥ 0.35"]
         broker["Mosquitto :1883<br/>user/pass, QoS 1"]
         pc["pc_watcher.py<br/>app category + phone ping"]
         bot["telegram_bot.py"]
@@ -51,14 +51,15 @@ flowchart LR
 | bed1 | ESP32 DevKit, KY-002 (GPIO 27), KY-032 (GPIO 26), shower button (GPIO 25) | Sends `vib`, `on_bed`, `btn` every 5 s and at once on a change. FreeRTOS + ISR, ring buffer, OTA | Mewatee |
 | cam1 | ESP32-CAM AI-Thinker (OV2640), 5 V 2 A | Serves one VGA JPEG at `/capture`. Camera only, frames stay in the room network | Mewatee (+ Phonlaphat) |
 | Laptop | Mosquitto, `yolo_bridge.py`, `pc_watcher.py`, `telegram_bot.py` | Broker; YOLO → labels (frame deleted at once); app category + outside status; Telegram | Phonlaphat / Pornpipat / Narawin |
-| gw1 | ESP32 DevKit, KY-018 (GPIO 34), HC-SR04 (TRIG 5, ECHO 18 via 1k/2k), SG90 (GPIO 13), privacy button (GPIO 25), RGB LED (26/27/14) | Combines all inputs, runs `rules.*`, moves the dial, sends state/events to NETPIE, buffers in LittleFS, sends alerts | Phonlaphat (IO, cloud) · Pornpipat (rules, button, LED) |
+| gw1 | ESP32 DevKit, light sensor (bare LDR + 10 kΩ on GPIO 35 since 6 Dec; was KY-018 on 34), HC-SR04 (TRIG 12, ECHO 14 via 1k/2k), SG90 (GPIO 13), privacy button (GPIO 25), red LED (GPIO 26) — see `hardware-pins.md` | Combines all inputs, runs `rules.*`, moves the dial, sends state/events to NETPIE, buffers in LittleFS, sends alerts | Phonlaphat (IO, cloud) · Pornpipat (rules, button, LED) |
 | Cloud | NETPIE2020 Shadow + Feed, dashboard | Keeps raw data and events; shows today's 6-group totals, timeline, device status | Phonlaphat / Narawin |
 
 Sensor types (M1): LDR, ultrasonic (gw1) · vibration, IR (bed1) · camera (cam1) = **exactly 5**.
 
 ## Where the decision is made
 
-- **AI (M4):** YOLOv8n on the laptop turns a frame into labels. The ESP32 cannot run YOLO.
+- **AI (M4):** YOLOv8s on the laptop turns a frame into labels (conf ≥ 0.35; gw1 uses the same limit, `LABEL_MIN_P` in its `config.h`). The ESP32 cannot run YOLO.
+  6 Dec: changed from YOLOv8n / 0.5, because v8n often missed the book, keyboard and phone, and a book in front of the body put `person` under 0.5. The 4-of-5 anti-flicker stops single wrong labels.
 - **Real-time decision:** `firmware/gateway/src/rules.*` on gw1 combines labels + bed1 + pc1 + its own LDR/ultrasonic,
   changes activity when 4 of the last 5 results agree, ignores activities < 1 min, and moves the servo at once
   (PWM off after 1 s). The laptop never moves the dial; it only sends labels and categories.
@@ -72,12 +73,15 @@ Sensor types (M1): LDR, ultrasonic (gw1) · vibration, IR (bed1) · camera (cam1
 | Internet down | Dial and timer keep working. gw1 queues closed events in LittleFS. On reconnect: current Shadow first, then queued events oldest → newest with their original times (delete after PUBACK) |
 | bed1 Wi-Fi down | bed1 keeps a ring buffer and replays by `seq`; gw1 de-duplicates by (`node_id`, `boot_id`, `seq`) |
 | cam1 offline | Labels go stale after 15 s; gw1 uses ultrasonic + pc1 |
+| Wi-Fi / hotspot down | gw1 keeps the dial, buffers events, reconnects by itself; bed1 keeps ESP-NOW. cam1 tries 20 s, then opens its setup AP "cam1-test"; with no client on the AP for 60 s (`AP_RETRY_MS`) it restarts and tries the hotspot again (added 6 Dec; before, it stayed in AP mode until a replug). Tested 6 Dec: hotspot off 90 s → all back without help |
 | Privacy on | gw1 publishes `daydial/gw/privacy` (retained) → yolo_bridge stops calling `/capture`; labels ignored, time counted as other/private, LED amber. Private has the highest rule priority |
 
 ## Network
 
 - Room Wi-Fi (2.4 GHz, fixed channel) or a phone hotspot on demo day. University Wi-Fi does not work with ESP32.
-- Inside the room: MQTT 3.1.1, QoS 1, Mosquitto with username/password, no anonymous access.
+- Inside the room: MQTT 3.1.1, QoS 1, broker with username/password, no anonymous access.
+  **6 Dec:** on the main laptop the broker is **amqtt** (a Python MQTT broker), because Windows Smart App Control blocks the
+  unsigned `mosquitto.exe`. Same port 1883, same topics and login, so no board or script changed. Setup: `docs/laptop-setup.md`.
 - gw1 keeps two MQTT clients: **one TLS** to NETPIE and **one plain** to Mosquitto in the room. Both use a 1024-byte buffer.
 - NETPIE port: 8883 or 1884 — not locked until Phonlaphat's TLS test passes on the board.
 - Reconnects never block the main loop: sensors, rules and the servo keep running while gw1 retries every 5 s.

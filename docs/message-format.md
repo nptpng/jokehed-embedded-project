@@ -23,7 +23,7 @@
 **เปลี่ยนตาม handoff 16–17 พ.ย.** (handoff, repo, Gantt และ 3D ตรงกัน)
 
 - KY-015 (DHT11) ของหมด → ตัด `temp`, `hum`, `env_ts`, `env_valid` ออกจาก Shadow
-- KY-018 LDR ย้ายจาก bed1 ไป gw1 (GPIO 34, หันไปที่โต๊ะ) → bed1 ไม่ส่ง `light` แล้ว gw1 ใส่ `light` ของตัวเองใน Shadow
+- KY-018 LDR ย้ายจาก bed1 ไป gw1 (GPIO 34, หันไปที่โต๊ะ · 6 ธ.ค.: เปลี่ยนเป็น LDR เปล่า + 10 kΩ ที่ GPIO 35) → bed1 ไม่ส่ง `light` แล้ว gw1 ใส่ `light` ของตัวเองใน Shadow
 - `yolo_bridge.py` เป็นของ Pornpipat ตั้งแต่ 17 พ.ย. ผู้ส่งและผู้ใช้ labels จึงเป็นคนเดียวกัน
 - `vib` ใช้ **พัลส์ใน 5 วินาทีล่าสุด** ตาม handoff ของ Mewatee (`vib_window_s=5`) แทนหน้าต่าง 60 วินาทีของ v1.2
 
@@ -52,7 +52,7 @@
 | ตำแหน่ง | อุปกรณ์/โปรแกรม | ผู้รับผิดชอบ |
 | --- | --- | --- |
 | เตียง | ESP32 bed1, KY-002 vibration (GPIO 27), KY-032 IR (GPIO 26), ปุ่มอาบน้ำ (GPIO 25) | Mewatee |
-| กล่องหน้าโต๊ะ (นาฬิกา) | ESP32 gw1, KY-018 LDR (GPIO 34), ultrasonic (TRIG 5 / ECHO 18), servo (GPIO 13), ปุ่ม privacy + RGB LED | Phonlaphat ดูแล IO/cloud, Pornpipat ดูแล rules/timer, ปุ่ม และ LED |
+| กล่องหน้าโต๊ะ (นาฬิกา) | ESP32 gw1, KY-018 LDR (GPIO 34), ultrasonic (TRIG 12 / ECHO 14), servo (GPIO 13), ปุ่ม privacy (GPIO 25) + LED แดง (GPIO 26) — ดู `hardware-pins.md` | Phonlaphat ดูแล IO/cloud, Pornpipat ดูแล rules/timer, ปุ่ม และ LED |
 | กล่องเดียวกัน | ESP32-CAM cam1 พร้อมเลนส์ต่อกับบอร์ด | Mewatee ร่วมกับ Phonlaphat |
 | โน้ตบุ๊ก | Mosquitto (Phonlaphat), yolo_bridge.py + pc_watcher.py (Pornpipat), telegram_bot.py (Narawin) | ตามโปรแกรม |
 | Cloud | NETPIE Shadow + Feed และ Dashboard | Phonlaphat / Narawin |
@@ -74,7 +74,7 @@ flowchart LR
     netpie --> dashboard["Dashboard"]
 ```
 
-เว็บกำหนด cam1 เป็น ESP32-CAM AI-Thinker ใช้ CameraWebServer ตั้ง VGA 640×480 และ JPEG quality ประมาณ 12 โน้ตบุ๊กดึง JPEG หนึ่งภาพจาก `http://<cam1-ip>/capture` ทุก 5 วินาที รัน YOLOv8n COCO ที่ conf ≥0.5 แล้วลบภาพจากหน่วยความจำ ภาพอยู่ใน LAN ใช้ adapter 5V 2A สำหรับกล้องและทดสอบต่อเนื่อง 1 ชั่วโมงตามงาน 15
+เว็บกำหนด cam1 เป็น ESP32-CAM AI-Thinker ใช้ CameraWebServer ตั้ง VGA 640×480 และ JPEG quality ประมาณ 12 โน้ตบุ๊กดึง JPEG หนึ่งภาพจาก `http://<cam1-ip>/capture` ทุก 5 วินาที รัน YOLOv8s COCO ที่ conf ≥0.35 (6 ธ.ค.: เดิม v8n / 0.5 แต่หา book/keyboard/phone ไม่ค่อยได้ · gw1 ใช้เกณฑ์เดียวกันผ่าน `LABEL_MIN_P` ใน config.h) แล้วลบภาพจากหน่วยความจำ ภาพอยู่ใน LAN ใช้ adapter 5V 2A สำหรับกล้องและทดสอบต่อเนื่อง 1 ชั่วโมงตามงาน 15
 
 Mosquitto ใช้ IP คงที่บนโน้ตบุ๊ก ปิด sleep ตั้ง username/password และปิด anonymous ส่วน gw1 อ่าน ultrasonic และ LDR ทุก 1 วินาทีตาม handoff ของ Phonlaphat (KY-015 ถูกตัดแล้ว)
 
@@ -376,7 +376,7 @@ Pornpipat ยืนยันว่า `gw1` ต้องตรวจจับเ
 }
 ```
 
-`light` ค่า ADC ดิบ 0–4095 ของ KY-018 บน gw1 (ไม่ใช่ lux), `dist_cm` หน่วย cm ให้ `desk_valid` ระบุว่าค่า ultrasonic อ่านได้ เมื่อ invalid ให้ผู้รับแสดงข้อมูลขาดหายและใช้เวลาของ sample ตัดสินความสด ค่าที่ยังอยู่ใน Shadow อาจเป็นค่าล่าสุดที่เคยอ่านได้
+`light` ค่า ADC ดิบ 0–4095 ของ KY-018 บน gw1 (ไม่ใช่ lux), `dist_cm` หน่วย cm (2–400 · **400 = echo ไกลเกินระยะ = ไม่มีใครที่โต๊ะ แต่ยัง valid** · 999 = ไม่มี echo เลย เช่นสายหลุด, แก้ 6 ธ.ค.) ให้ `desk_valid` ระบุว่าค่า ultrasonic อ่านได้ เมื่อ invalid ให้ผู้รับแสดงข้อมูลขาดหายและใช้เวลาของ sample ตัดสินความสด ค่าที่ยังอยู่ใน Shadow อาจเป็นค่าล่าสุดที่เคยอ่านได้
 
 `online.bed1` อิงข้อมูลสดที่รับได้จาก MQTT หรือ ESP-NOW `online.laptop` สะท้อนการติดต่อ broker และ heartbeat โปรแกรมบนโน้ตบุ๊ก ค่า `online.cam1` ใน schema นี้หมายถึง pipeline ภาพ/YOLO ส่งผลได้ ขณะ private แสดง private แทนการสรุปว่าฮาร์ดแวร์เสีย การแยกสถานะกล้องกับ YOLO ต้องเพิ่ม hardware heartbeat ตามแบบ implementation ที่ทีมเลือก
 

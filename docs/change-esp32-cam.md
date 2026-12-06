@@ -74,7 +74,7 @@ Borrowed sensors: same 5 (#39 ultrasonic → now on gw1, #13 KY-015 → gw1, #16
 Total ESP32 boards: bed1, gw1, cam1 = 3.
 
 Suggested gw1 pins: KY-015 S → GPIO 4 · ultrasonic TRIG → GPIO 5, ECHO → GPIO 18 (1k/2k divider) ·
-servo signal → GPIO 13 (5 V from USB via VIN, common GND — no adapter since 23 Nov) · privacy button → GPIO 25 · RGB LED → GPIO 26/27/14 (220 Ω each).
+servo signal → GPIO 13 (5 V from USB via VIN, common GND — no adapter since 23 Nov) · privacy button → GPIO 25 · RGB LED → GPIO 26/27/14 (220 Ω each). *Update 5 Dec: ultrasonic TRIG 12 / ECHO 14, red LED only on GPIO 26 — see `hardware-pins.md`.*
 
 ## Software changes
 | Part | Before (Pi) | Now |

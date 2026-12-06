@@ -9,6 +9,7 @@ Updated 19 Nov. ✅ done · 🟡 needs a fix · ⏳ not started
 | `parts-list.md` | Napatpong | What to borrow and buy | 16 Nov | ✅ |
 | `data-flow.md` | Napatpong | Step-by-step data flow, topics, owners, failure cases | 19 Nov (ESP-NOW) | ✅ |
 | `change-esp32-cam.md` | Napatpong | Why we changed from the proposal (no Pi, ESP32-CAM, sensors, roles) — for the report | 16 Nov | ✅ |
+| `hardware-pins.md` | Napatpong | **Pin map of gw1 / bed1 / cam1** with electrical notes — read before you write firmware | 5 Dec | ✅ |
 | `ta-answers.md` | Napatpong | Answers from the course Q&A + what is still open | 19 Nov | ✅ |
 | `message-format.md` | Pornpipat | Topics + JSON v1.4, section 3.1 = bed1 → gw1 over ESP-NOW | 17–18 Nov | 🟡 calls ESP-NOW a "backup"; the code now uses it as the **main** path (`BED1_USE_MQTT 0`) |
 | `architecture.md` | Pornpipat | Block diagram + explanation | 17 Nov | 🟡 diagram shows bed1 → broker as main, ESP-NOW as backup; swap them |

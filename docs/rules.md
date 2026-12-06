@@ -22,12 +22,12 @@ cmd  ─┘  setPrivate/setManual             └─► activityChanged → เ�
 
 | act_code | activity | กลุ่ม (เข็ม) | ลำดับ | เงื่อนไข |
 | --- | --- | --- | --- | --- |
-| 0 | unknown | other | 8 | หลักฐานไม่พอ เช่น ultrasonic อ่านไม่ได้และเตียงไม่สด |
+| 0 | unknown | other | 8 | หลักฐานไม่พอ เช่น ultrasonic อ่านไม่ได้ (ไม่มี echo เลย = `dist_cm` 999) และเตียงไม่สด |
 | 1 | private | other | 1 | ปุ่ม privacy / `/private` |
 | 2 | gym | outside | 2 | `/gym` (manual) |
 | 3 | class | study | 2 | `/class` (manual) |
 | 4 | shower | other | 3 | `shower_on=true` จาก bed1 |
-| 5 | sleeping | sleep | 4 | IR บนเตียง + `vib=0` ต่อเนื่อง 20 นาที (**5 นาทีถ้า LDR ≤ 1500**) |
+| 5 | sleeping | sleep | 4 | IR บนเตียง + `vib=0` ต่อเนื่อง 20 นาที (**5 นาทีถ้า LDR ≤ `LDR_DARK_THRESHOLD`** · ค่าเริ่มต้น 1500 · บอร์ดจริงตั้ง 800 ใน config.h หลัง calibrate 6 ธ.ค.) |
 | 6 | nap | sleep | 4 | sleeping ที่**เริ่ม 09:00–17:59 และยาว < 90 นาที** (ตัดสินตอนปิด event) |
 | 7 | bed_rest | other | 5 | IR บนเตียง ยังไม่ถึงเกณฑ์นอน |
 | 8 | eating | eating | 6 | person + **bowl** หรือ person + **cup ที่ไม่มีคอม/หนังสือ** |
@@ -37,7 +37,7 @@ cmd  ─┘  setPrivate/setManual             └─► activityChanged → เ�
 | 16 | phone | entertainment | 6 | person + cell phone และไม่มี book |
 | 17 | desk | other | 6 | ultrasonic/กล้องเห็นคน แต่ไม่เข้ากฎข้างบน |
 | 18 | outside | outside | 7 | ping มือถือหาย > 600 วิ (ผลไม่เก่ากว่า 120 วิ) และโต๊ะว่าง |
-| 19 | away | other | 8 | โต๊ะว่าง เตียงว่าง ยังไม่ถึงเกณฑ์ outside |
+| 19 | away | other | 8 | โต๊ะว่าง เตียงว่าง ยังไม่ถึงเกณฑ์ outside · "โต๊ะว่าง" รวมกรณี echo ไกลเกินระยะ (> 400 cm หรือ pulse ยังไม่จบ) ซึ่ง `main.cpp` ให้ค่า 400 = valid (แก้ 6 ธ.ค. เดิมเป็น 999 → unknown ตลอด) |
 
 `group_code`: 0 sleep · 1 study · 2 entertainment · 3 eating · 4 outside · 5 other (มุม 15/45/75/105/135/165°)
 
@@ -76,7 +76,7 @@ cmd  ─┘  setPrivate/setManual             └─► activityChanged → เ�
 | --- | --- | --- |
 | sitting_too_long | ultrasonic เห็นคนต่อเนื่อง 60 นาที | ไม่เห็นคนต่อเนื่อง 60 วิ (ลุกจริง) |
 | entertainment_too_long | game/video ต่อเนื่อง 90 นาที (สลับเกม ↔ วิดีโอยังนับต่อ) | ออกจาก game/video |
-| too_dark_reading | reading และ LDR ≤ 1500 ต่อเนื่อง 30 วิ | ไม่ใช่ reading หรือไฟสว่าง |
+| too_dark_reading | reading และ LDR ≤ `LDR_DARK_THRESHOLD` (บอร์ดจริง 800) ต่อเนื่อง 30 วิ | ไม่ใช่ reading หรือไฟสว่าง |
 
 แต่ละชนิดเตือนได้ครั้งเดียวต่อ 30 นาที payload ตามสเปกข้อ 4 (`alert`, `activity`, `duration_s` + envelope)
 

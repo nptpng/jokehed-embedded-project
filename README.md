@@ -36,7 +36,7 @@ shows a daily summary on a dashboard and sends Telegram alerts.
       │ ESP-NOW (direct ESP32 → ESP32 radio, encrypted, ACK + retry; no laptop, no Wi-Fi router)
       ▼
 [gw1: ESP32, in the clock]  KY-018 LDR + ultrasonic         [cam1: ESP32-CAM] ── JPEG over room Wi-Fi ──► [Laptop]
-   rules + timer (C++) → SG90 servo dial                                                      YOLOv8n (yolo_bridge)
+   rules + timer (C++) → SG90 servo dial                                                      YOLOv8s (yolo_bridge)
    ▲                                                                                          PC script (pc1)
    └──── YOLO labels + PC category + /private (MQTT, Mosquitto on the laptop) ◄──────────────  Telegram bot
    │
@@ -57,7 +57,7 @@ shows a daily summary on a dashboard and sends Telegram alerts.
 | M1 | ≥ 5 sensor types, ≥ 2 on node, ≥ 2 on gateway | gw1: KY-018 LDR, ultrasonic HC-SR04 · bed1: KY-002 vibration, KY-032 IR obstacle · cam1: OV2640 camera. **Exactly 5 types: none may fail.** |
 | M2 | ≥ 1 actuator | SG90 servo dial on gw1 |
 | M3 | Node → gateway link | bed1 → gw1: ESP-NOW (with ACK) · cam1 → laptop YOLO → gw1: Wi-Fi + MQTT |
-| M4 | AI that controls an actuator or a decision | YOLOv8n (pre-trained COCO, Ultralytics) → labels → rules on gw1 → servo + timer + alerts |
+| M4 | AI that controls an actuator or a decision | YOLOv8s (pre-trained COCO, Ultralytics; conf ≥ 0.35) → labels → rules on gw1 → servo + timer + alerts |
 | M5 | Raw data in the cloud + dashboard | NETPIE2020 |
 | M6 | Notification | Telegram bot |
 | M7 | Safety | Low voltage only; servo stops PWM after 1 s; no unattended Li battery charging |
@@ -98,7 +98,8 @@ Laptop broker topics: `daydial/node/cam1`, `daydial/pc/pc1`, `daydial/gw/cmd`, `
 NETPIE `@msg/daydial/event` and `@shadow/data/update`. Every message has `node_id`, `seq` and `ts`.
 
 gw1 pins (from `firmware/gateway/src/main.cpp`): LDR 34 · TRIG 12 · ECHO 14 (1 kΩ/2 kΩ divider) · servo 13 · privacy button 25 ·
-RGB LED R 26 / G 27 / B 33. bed1 pins: KY-002 27 · KY-032 26 · shower button 25. **Phonlaphat: confirm these match your `config.h`.**
+red status LED 26 (since 5 Dec: red LED only; 27 and 33 are free). bed1 pins: KY-002 27 · KY-032 26 · shower button 25.
+Full pin map with electrical notes: [`docs/hardware-pins.md`](docs/hardware-pins.md).
 
 ## Repo layout: who pushes what
 
@@ -147,8 +148,8 @@ docs/                 see docs/README.md (owner of each file)
 
 ## Tech
 
-C++ (Arduino / PlatformIO, FreeRTOS) on ESP32 and ESP32-CAM · Python (ultralytics YOLOv8n, OpenCV, paho-mqtt,
+C++ (Arduino / PlatformIO, FreeRTOS) on ESP32 and ESP32-CAM · Python (ultralytics YOLOv8s, OpenCV, paho-mqtt,
 python-telegram-bot) on the laptop · Mosquitto · NETPIE2020 · Telegram Bot API.
 
-Third-party code and models used: YOLOv8n pre-trained on COCO (Ultralytics), ESP32 `CameraWebServer` example (Espressif),
+Third-party code and models used: YOLOv8s pre-trained on COCO (Ultralytics), ESP32 `CameraWebServer` example (Espressif),
 `ESP32Servo`, `PubSubClient`. Cite every library and example you use in the report and in your folder README.

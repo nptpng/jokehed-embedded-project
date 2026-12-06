@@ -7,7 +7,7 @@
  vibration + IR + ปุ่ม                        ภาพ JPEG ทุก 5 วินาที         หมวดของแอปเท่านั้น
       │ ESP-NOW (วิทยุตรง ESP32 → ESP32           │ HTTP /capture (ในห้อง)        │ MQTT daydial/pc/pc1
       │ เข้ารหัส + ACK + retry + backlog)         ▼                              │
-      │                                    YOLOv8n บนโน้ตบุ๊ก                     │
+      │                                    YOLOv8s บนโน้ตบุ๊ก                     │
       │                                    ภาพ → labels แล้วลบภาพ                 │
       │                                          │ MQTT daydial/node/cam1        │
       │                                          ▼                              ▼
