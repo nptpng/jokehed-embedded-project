@@ -52,9 +52,9 @@
 | ตำแหน่ง | อุปกรณ์/โปรแกรม | ผู้รับผิดชอบ |
 | --- | --- | --- |
 | เตียง | ESP32 bed1, KY-002 vibration (GPIO 27), KY-032 IR (GPIO 26), ปุ่มอาบน้ำ (GPIO 25) | Mewatee |
-| กล่องหน้าโต๊ะ (นาฬิกา) | ESP32 gw1, KY-018 LDR (GPIO 34), ultrasonic (TRIG 12 / ECHO 14), servo (GPIO 13), ปุ่ม privacy (GPIO 25) + LED แดง (GPIO 26) — ดู `hardware-pins.md` | Phonlaphat ดูแล IO/cloud, Pornpipat ดูแล rules/timer, ปุ่ม และ LED |
+| กล่องหน้าโต๊ะ (นาฬิกา) | ESP32 gw1, LDR เปล่า + 10 kΩ (GPIO 35 · เดิม KY-018 ที่ GPIO 34), ultrasonic (TRIG 12 / ECHO 14), servo (GPIO 13), ปุ่ม privacy (GPIO 25) + LED แดง (GPIO 26) — ดู `hardware-pins.md` | Phonlaphat ดูแล IO/cloud, Pornpipat ดูแล rules/timer, ปุ่ม และ LED |
 | กล่องเดียวกัน | ESP32-CAM cam1 พร้อมเลนส์ต่อกับบอร์ด | Mewatee ร่วมกับ Phonlaphat |
-| โน้ตบุ๊ก | Mosquitto (Phonlaphat), yolo_bridge.py + pc_watcher.py (Pornpipat), telegram_bot.py (Narawin) | ตามโปรแกรม |
+| โน้ตบุ๊ก | MQTT broker — Mosquitto (Phonlaphat) หรือ amqtt บนเครื่องทดสอบหลัก, yolo_bridge.py + pc_watcher.py (Pornpipat), telegram_bot.py (Narawin) | ตามโปรแกรม |
 | Cloud | NETPIE Shadow + Feed และ Dashboard | Phonlaphat / Narawin |
 
 ```mermaid

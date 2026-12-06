@@ -38,7 +38,7 @@ ESP32 กับ ESP32-CAM รวมประมาณ 600 บาท (ค่า�
 
 ## 3. มีอยู่แล้ว
 
-- โน้ตบุ๊ก 1 เครื่อง: YOLO, Mosquitto, Telegram bot, PC script (เปิดไว้ตลอดตอนทดสอบและ demo ห้าม sleep)
+- โน้ตบุ๊ก 1 เครื่อง: YOLO, MQTT broker (amqtt), Telegram bot, PC script (เปิดไว้ตลอดตอนทดสอบและ demo ห้าม sleep)
 - Wi-Fi ในห้อง, มือถือของผู้ใช้
 
 ## ไม่ใช้แล้ว

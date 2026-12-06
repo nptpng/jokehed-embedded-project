@@ -1,0 +1,12 @@
+# DayDial MQTT broker (amqtt, Python) - replaces Mosquitto on the main laptop.
+# Reason: Windows Smart App Control blocks the unsigned mosquitto.exe on this PC.
+# Start: start_broker.bat   (port 1883, all interfaces, login required)
+listeners:
+  default:
+    type: tcp
+    bind: 0.0.0.0:1883
+plugins:
+  amqtt.plugins.logging_amqtt.EventLoggerPlugin:
+  # Login required. No username = refused (no anonymous).
+  amqtt.plugins.authentication.FileAuthPlugin:
+    password_file: passwd

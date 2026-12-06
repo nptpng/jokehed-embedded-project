@@ -38,7 +38,7 @@ shows a daily summary on a dashboard and sends Telegram alerts.
 [gw1: ESP32, in the clock]  KY-018 LDR + ultrasonic         [cam1: ESP32-CAM] ── JPEG over room Wi-Fi ──► [Laptop]
    rules + timer (C++) → SG90 servo dial                                                      YOLOv8s (yolo_bridge)
    ▲                                                                                          PC script (pc1)
-   └──── YOLO labels + PC category + /private (MQTT, Mosquitto on the laptop) ◄──────────────  Telegram bot
+   └──── YOLO labels + PC category + /private (MQTT broker on the laptop) ◄──────────────  Telegram bot
    │
    └──► NETPIE (MQTT over TLS) ──► Dashboard            gw1 ──► daydial/gw/alert ──► Telegram bot ──► phone
 ```
@@ -112,6 +112,7 @@ firmware/gateway/src/rules.*, test/   rules + timer      Pornpipat
 laptop/yolo_bridge.py, requirements.txt                  Pornpipat
 laptop/telegram_bot.py                                   Narawin
 laptop/mosquitto.conf                                    Phonlaphat
+laptop/broker/                                           Napatpong (amqtt broker used on the main test laptop)
 tools/pc_watcher.py                                      Pornpipat
 tools/metrics/        metric scripts                     Napatpong
 dashboard/            NETPIE export + screenshots        Narawin
@@ -149,7 +150,7 @@ docs/                 see docs/README.md (owner of each file)
 ## Tech
 
 C++ (Arduino / PlatformIO, FreeRTOS) on ESP32 and ESP32-CAM · Python (ultralytics YOLOv8s, OpenCV, paho-mqtt,
-python-telegram-bot) on the laptop · Mosquitto · NETPIE2020 · Telegram Bot API.
+python-telegram-bot) on the laptop · MQTT broker (amqtt or Mosquitto) · NETPIE2020 · Telegram Bot API.
 
 Third-party code and models used: YOLOv8s pre-trained on COCO (Ultralytics), ESP32 `CameraWebServer` example (Espressif),
 `ESP32Servo`, `PubSubClient`. Cite every library and example you use in the report and in your folder README.

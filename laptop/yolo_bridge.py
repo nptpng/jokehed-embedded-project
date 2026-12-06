@@ -20,7 +20,7 @@ Camera offline -> send nothing (gw1 marks cam1 stale after 15 s).
 
 Settings come from laptop/.env, then the repo-root .env (never push .env):
   CAM_URL, MQTT_HOST, MQTT_PORT, MQTT_USER, MQTT_PASSWORD
-  optional: YOLO_MODEL (yolov8n.pt), YOLO_CONF (0.5), YOLO_PERIOD_S (5), YOLO_IMGSZ (640)
+  optional: YOLO_MODEL (yolov8s.pt), YOLO_CONF (0.35), YOLO_PERIOD_S (5), YOLO_IMGSZ (640)
 
 Run:
   pip install -r laptop/requirements.txt
@@ -157,7 +157,7 @@ def grab_frame(url: str, timeout: float = 4.0):
 class Detector:
     def __init__(self, model_path: str, conf: float, imgsz: int):
         from ultralytics import YOLO
-        self.model = YOLO(model_path)        # yolov8n.pt downloads by itself the first time
+        self.model = YOLO(model_path)        # the model file downloads by itself the first time
         self.conf = conf
         self.imgsz = imgsz
         self.classes = list(DAYDIAL_CLASSES)
@@ -203,7 +203,7 @@ def run(args) -> None:
     if not cam_url:
         raise SystemExit("Set CAM_URL in laptop/.env (for example CAM_URL=http://192.168.1.50/capture)")
     period = float(env("YOLO_PERIOD_S", "5"))
-    detector = Detector(env("YOLO_MODEL", "yolov8n.pt"), float(env("YOLO_CONF", "0.5")), int(env("YOLO_IMGSZ", "640")))
+    detector = Detector(env("YOLO_MODEL", "yolov8s.pt"), float(env("YOLO_CONF", "0.35")), int(env("YOLO_IMGSZ", "640")))
 
     gate = PrivacyGate()
     envelope = Envelope()
@@ -256,7 +256,7 @@ def test_image(path: str) -> None:
     img = cv2.imread(path)
     if img is None:
         raise SystemExit(f"Cannot read {path}")
-    detector = Detector(env("YOLO_MODEL", "yolov8n.pt"), float(env("YOLO_CONF", "0.5")), int(env("YOLO_IMGSZ", "640")))
+    detector = Detector(env("YOLO_MODEL", "yolov8s.pt"), float(env("YOLO_CONF", "0.35")), int(env("YOLO_IMGSZ", "640")))
     labels, ms = detector(img)
     print(dumps({"labels": labels}), f"({ms:.0f} ms)")
 

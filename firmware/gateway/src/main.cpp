@@ -66,7 +66,7 @@ static_assert(sizeof(LINK_LMK) - 1 == 16, "LINK_LMK ต้องยาว 16 ต
 
 // Pins ตามสเปกทีม (handoff 02)
 #ifndef PIN_LDR
-  #define PIN_LDR 34          // KY-018 photo resistor (ADC1, S → GPIO 34)
+  #define PIN_LDR 35          // bare LDR + 10k (ADC1). 6 Dec: GPIO 35 on the real clock (was KY-018 on GPIO 34)
 #endif
 #ifndef PIN_TRIG
   #define PIN_TRIG 12
@@ -93,7 +93,7 @@ static_assert(sizeof(LINK_LMK) - 1 == 16, "LINK_LMK ต้องยาว 16 ต
   #error "ขา LED ชนกับ PIN_ECHO — แก้ใน config.h"
 #endif
 #if PIN_LDR == PIN_LED_R || PIN_LDR == PIN_LED_G || PIN_LDR == PIN_LED_B || PIN_LDR == PIN_ECHO || PIN_LDR == PIN_TRIG || PIN_LDR == PIN_SERVO
-  #error "ขา PIN_LDR ชนกับขาอื่น — ใช้ GPIO 34 (ADC1) ตาม handoff 02"
+  #error "ขา PIN_LDR ชนกับขาอื่น — ใช้ GPIO 35 หรือ 34 (ADC1)"
 #endif
 
 // Thresholds
@@ -110,7 +110,7 @@ static_assert(sizeof(LINK_LMK) - 1 == 16, "LINK_LMK ต้องยาว 16 ต
   #define LDR_INTERVAL_MS 1000    // อ่าน LDR ทุก 1 วิ (handoff 02)
 #endif
 #ifndef LDR_DARK_THRESHOLD
-  #define LDR_DARK_THRESHOLD 1500 // KY-018: ค่าดิบ ADC 0–4095 แบ่งมืด/สว่าง (ตรงกับ rules.h และ dashboard)
+  #define LDR_DARK_THRESHOLD 800  // bare LDR + 10k (วัด 6 ธ.ค.: เปิดไฟ 2200–2300, ปิดไฟ 0–500 · เดิม KY-018 = 1500): ค่าดิบ ADC 0–4095 แบ่งมืด/สว่าง (ตรงกับ rules.h และ dashboard)
 #endif
 #ifndef LDR_DARK_IS_HIGH
   #define LDR_DARK_IS_HIGH 0      // KY-018: มืด = ค่าต่ำ (≤ threshold) · ถ้าโมดูลมืด=ค่าสูง ให้ตั้ง 1 ใน config.h
@@ -274,8 +274,8 @@ static void updateUltrasonic() {
   triggerUltrasonic();
 }
 
-// ════════════════════ 4. LDR (KY-018 photo resistor, S → GPIO 34 ADC1) ════════════════════
-// handoff 02: S → GPIO 34 (ADC1), middle → 3.3 V, − → GND · Raw 0–4095, อ่านทุก 1 วิ
+// ════════════════════ 4. LDR (bare LDR + 10 kΩ, PIN_LDR = GPIO 35 ADC1) ════════════════════
+// 6 ธ.ค.: 3.3 V → LDR → GPIO 35 → 10 kΩ → GND (เดิม KY-018 ที่ GPIO 34) · Raw 0–4095, อ่านทุก 1 วิ
 // Shadow ส่ง `light` เป็นค่าดิบ 0–4095 ตามสเปก · ทิศมืด/สว่างตั้งด้วย LDR_DARK_IS_HIGH
 static bool ldrIsDark(int raw) {
   return LDR_DARK_IS_HIGH ? raw >= LDR_DARK_THRESHOLD : raw <= LDR_DARK_THRESHOLD;

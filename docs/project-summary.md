@@ -93,7 +93,7 @@
 | คน | push อะไร |
 |---|---|
 | Mewatee | `firmware/node/` (bed1), `firmware/cam/` (cam1), `docs/node-rtos.md` |
-| Phonlaphat | `firmware/gateway/`, `laptop/mosquitto.conf`, log 24 ชม. |
+| Phonlaphat | `firmware/gateway/`, `laptop/mosquitto.conf` (เครื่องทดสอบหลักใช้ amqtt ใน `laptop/broker/`), log 24 ชม. |
 | Narawin | `dashboard/netpie-dashboard.json`, `dashboard/screenshots/`, `laptop/telegram_bot.py`, `docs/feedback.md` |
 | Pornpipat | `docs/message-format.md`, `docs/architecture.md`, `laptop/yolo_bridge.py`, `laptop/requirements.txt`, `firmware/gateway/rules.*`, `tools/pc_watcher.py`, `docs/enclosure/` |
 | Napatpong | สร้าง repo, `README.md`, `.gitignore`, `config.example.*`, `docs/` (handoff, test plan, evidence), `tools/metrics/`, `docs/metrics/` |

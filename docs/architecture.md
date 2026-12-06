@@ -19,7 +19,7 @@ flowchart LR
     end
     subgraph laptop["Laptop (room Wi-Fi, fixed IP)"]
         yolo["yolo_bridge.py<br/>YOLOv8s COCO, conf ≥ 0.35"]
-        broker["Mosquitto :1883<br/>user/pass, QoS 1"]
+        broker["MQTT broker :1883<br/>user/pass, QoS 1"]
         pc["pc_watcher.py<br/>app category + phone ping"]
         bot["telegram_bot.py"]
     end
@@ -50,7 +50,7 @@ flowchart LR
 |---|---|---|---|
 | bed1 | ESP32 DevKit, KY-002 (GPIO 27), KY-032 (GPIO 26), shower button (GPIO 25) | Sends `vib`, `on_bed`, `btn` every 5 s and at once on a change. FreeRTOS + ISR, ring buffer, OTA | Mewatee |
 | cam1 | ESP32-CAM AI-Thinker (OV2640), 5 V 2 A | Serves one VGA JPEG at `/capture`. Camera only, frames stay in the room network | Mewatee (+ Phonlaphat) |
-| Laptop | Mosquitto, `yolo_bridge.py`, `pc_watcher.py`, `telegram_bot.py` | Broker; YOLO → labels (frame deleted at once); app category + outside status; Telegram | Phonlaphat / Pornpipat / Narawin |
+| Laptop | MQTT broker (amqtt; Mosquitto also works), `yolo_bridge.py`, `pc_watcher.py`, `telegram_bot.py` | Broker; YOLO → labels (frame deleted at once); app category + outside status; Telegram | Phonlaphat / Pornpipat / Narawin |
 | gw1 | ESP32 DevKit, light sensor (bare LDR + 10 kΩ on GPIO 35 since 6 Dec; was KY-018 on 34), HC-SR04 (TRIG 12, ECHO 14 via 1k/2k), SG90 (GPIO 13), privacy button (GPIO 25), red LED (GPIO 26) — see `hardware-pins.md` | Combines all inputs, runs `rules.*`, moves the dial, sends state/events to NETPIE, buffers in LittleFS, sends alerts | Phonlaphat (IO, cloud) · Pornpipat (rules, button, LED) |
 | Cloud | NETPIE2020 Shadow + Feed, dashboard | Keeps raw data and events; shows today's 6-group totals, timeline, device status | Phonlaphat / Narawin |
 
@@ -82,7 +82,7 @@ Sensor types (M1): LDR, ultrasonic (gw1) · vibration, IR (bed1) · camera (cam1
 - Inside the room: MQTT 3.1.1, QoS 1, broker with username/password, no anonymous access.
   **6 Dec:** on the main laptop the broker is **amqtt** (a Python MQTT broker), because Windows Smart App Control blocks the
   unsigned `mosquitto.exe`. Same port 1883, same topics and login, so no board or script changed. Setup: `docs/laptop-setup.md`.
-- gw1 keeps two MQTT clients: **one TLS** to NETPIE and **one plain** to Mosquitto in the room. Both use a 1024-byte buffer.
+- gw1 keeps two MQTT clients: **one TLS** to NETPIE and **one plain** to the laptop broker in the room. Both use a 1024-byte buffer.
 - NETPIE port: 8883 or 1884 — not locked until Phonlaphat's TLS test passes on the board.
 - Reconnects never block the main loop: sensors, rules and the servo keep running while gw1 retries every 5 s.
 - Camera frames never leave the room network and are never stored.

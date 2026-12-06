@@ -26,7 +26,11 @@
 #define NETPIE_SECRET    ""
 
 // ---- gw1 Pins & Configuration (Phonlaphat) ----
-#define PIN_LDR          34               // KY-018 photo resistor (ADC1, S -> GPIO 34)
+#define PIN_LDR          35               // bare LDR + 10k divider (ADC1). 6 Dec: moved from GPIO 34 (KY-018) to 35
+#define LDR_DARK_THRESHOLD 800            // raw 0-4095, measured 6 Dec: light on 2200-2300, off 0-500 (code default 800)
+#define LDR_DARK_IS_HIGH   0              // 3.3 V -> LDR -> pin -> 10k -> GND: dark = low value
+#define DIAL_REVERSED      1              // 1 = servo mounted the other way (sends 180 - angle). Real clock = 1; code default 0
+#define LABEL_MIN_P        0.35f          // lowest YOLO confidence gw1 accepts; keep the same as YOLO_CONF in laptop/.env
 #define PIN_TRIG         12               // Ultrasonic TRIG (strapping pin: nothing may pull it HIGH at boot)
 #define PIN_ECHO         14               // Ultrasonic ECHO (via 1k/2k divider)
 #define PIN_SERVO        13               // SG90 servo signal (LEDC PWM)

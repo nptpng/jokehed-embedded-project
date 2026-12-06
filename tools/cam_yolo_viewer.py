@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-DayDial ESP32-CAM + YOLOv8n Object Detection Viewer
+DayDial ESP32-CAM + YOLOv8 Object Detection Viewer
 ---------------------------------------------------
 รับภาพจาก ESP32-CAM (ค่าเริ่มต้น http://192.168.117.187/)
-รันโมเดล YOLOv8n (Pre-trained COCO) เฉพาะ 8 คลาสที่ใช้ในโปรเจค DayDial
+รันโมเดล YOLOv8 (Pre-trained COCO) เฉพาะ 8 คลาสที่ใช้ในโปรเจค DayDial
 แล้ววาดกรอบ Object Detection แสดงแบบเรียลไทม์ (ไม่บันทึกภาพลงดิสก์ตามกฎ Privacy)
 
 ติดตั้งไลบรารีที่ต้องใช้:
@@ -168,7 +168,7 @@ def draw_detections(
 
     # แถบข้อมูลด้านบน (HUD)
     hud_text = (
-        f"YOLOv8n [{device_label}] | {infer_ms:.0f} ms | {fps:.1f} FPS | "
+        f"YOLOv8 [{device_label}] | {infer_ms:.0f} ms | {fps:.1f} FPS | "
         f"Objects: {len(detections)} | Hint: {activity_hint}"
     )
     cv2.rectangle(out, (0, 0), (w, 30), (25, 25, 25), -1)
@@ -202,9 +202,9 @@ def setup_mqtt(host: str, port: int, user: str, password: str):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="DayDial ESP32-CAM + YOLOv8n Object Detection Viewer")
+    parser = argparse.ArgumentParser(description="DayDial ESP32-CAM + YOLOv8 Object Detection Viewer")
     parser.add_argument("--url", default="http://192.168.117.187/", help="IP/URL ของ ESP32-CAM")
-    parser.add_argument("--model", default="yolov8n.pt", help="โมเดล YOLO (ค่าเริ่มต้น: yolov8n.pt)")
+    parser.add_argument("--model", default="yolov8s.pt", help="โมเดล YOLO (ค่าเริ่มต้น: yolov8s.pt)")
     parser.add_argument("--conf", type=float, default=0.5, help="ค่าความมั่นใจขั้นต่ำ (ค่าเริ่มต้น: 0.5)")
     parser.add_argument("--imgsz", type=int, default=640, help="ขนาดภาพสำหรับ YOLO (ค่าเริ่มต้น: 640)")
     parser.add_argument("--device", default="auto", help="อุปกรณ์รัน YOLO: auto, 0 (GPU), หรือ cpu")
@@ -242,7 +242,7 @@ def main() -> None:
     if args.mqtt:
         mqtt_client = setup_mqtt(args.mqtt_host, args.mqtt_port, args.mqtt_user, args.mqtt_pass)
 
-    window_name = "DayDial - ESP32-CAM YOLOv8n (กด q เพื่อออก)"
+    window_name = "DayDial - ESP32-CAM YOLOv8 (กด q เพื่อออก)"
     seq = 0
     last_mqtt_pub = 0.0
     prev_time = time.perf_counter()
@@ -268,7 +268,7 @@ def main() -> None:
                     cap = cv2.VideoCapture(cam_url)
                     continue
 
-            # 2. รัน YOLOv8n
+            # 2. รัน YOLOv8
             t0 = time.perf_counter()
             results = model.predict(
                 source=frame,

@@ -45,7 +45,7 @@ Metric scripts: `tools/metrics/` (see its README). Run `netpie_logger.py` during
 |---|---|---|---|---|---|---|
 | F1 | Room Wi-Fi off 10 min | Turn the router off during 3 activity changes, then on | Needle still moves; gw1 buffers events (LittleFS); after Wi-Fi returns, 3 events reach NETPIE in order, no duplicates | Phonlaphat | | |
 | F2 | Laptop off / asleep | Close the laptop 10 min | cam1 + pc1 → unknown; bed1 rules still work over ESP-NOW; `online.laptop = false`; all recovers when the laptop is back | Napatpong | | |
-| F3 | Mosquitto stopped | Stop the broker 5 min | bed1 data still arrives over ESP-NOW; gw1 reconnects by itself | Phonlaphat | | |
+| F3 | Broker stopped | Stop the broker 5 min | bed1 data still arrives over ESP-NOW; gw1 reconnects by itself | Phonlaphat | | |
 | F4 | cam1 unplugged | Unplug cam1 5 min | `online.cam1 = false`, desk activity = unknown, no crash; recovers when plugged in | Mewatee | | |
 | F5 | gw1 power loss | Unplug gw1 30 s during an activity | New `boot_id`; `today_min` kept; back online in ≤ 1 min | Phonlaphat | | |
 | F6 | bed1 power loss | Unplug bed1 30 s | gw1 shows bed1 offline after 15 s; bed1 back by itself; seq restarts (PDR script handles it) | Mewatee | | |
@@ -76,6 +76,8 @@ Metric scripts: `tools/metrics/` (see its README). Run `netpie_logger.py` during
 | 6 Dec 08:10:52–08:30 | L1 24 h run (try 2, stopped) | PM's room, phone hotspot TestD | b9768d8 + uncommitted gw1 + cam1 fixes | Stopped for a servo test: the needle was wrong for some groups. gw1 also restarted by itself ~08:26. | `tools/metrics/logs/netpie_20261206_0810.csv` |
 | 6 Dec ~08:30 | R2 servo check | same | test sketch | Servo mounted reversed (15° pointed at "Other"). Reversed sweep (180 − angle): all 6 labels correct. Fix: `DIAL_REVERSED 1` in gw1 config.h (code default 0); needle reset at 90° = dial middle. **Pass after fix** (eating → 75° → "Eat"). | — |
 | 6 Dec 08:40:20 → | L1 24 h run (try 3, start) | PM's room, phone hotspot TestD | b9768d8 + uncommitted gw1 (label limit, 400 cm, `DIAL_REVERSED`) + cam1 (Wi-Fi retry) fixes | Start. All 5 parts online, queued 0, dropped 0. PC never sleeps on AC; Windows Update paused until 8 Dec. | `tools/metrics/logs/netpie_20261206_0840.csv` |
+| 6 Dec 21:37:03–22:05:19 | F1 (long, inside L1 try 3) | same | same | PM took the phone (hotspot) outside: Wi-Fi + internet off **28.3 min**. Logger gap of the same length. gw1 same `boot_id` (gw-cc7b), back on NETPIE by itself, `queued_events = 0`, dropped 0. bed1 → gw1 over ESP-NOW kept working: seq 12281 → 12620, gw1 rx 9395 → 9734 (339 of 339); dup 0 → 19, late 33 → 186. cam1 back by itself at 22:05:52 (~30 s after Wi-Fi). Laptop programs reconnected by themselves. **No manual restart. Pass.** During the gap the activity stayed "desk" (camera offline). | same CSV |
+| 6 Dec ≥ 11:14 | M6 note | same | same | Telegram bot log shows `Conflict: terminated by other getUpdates request`: a second bot copy with the same token runs on another computer. Alerts still go out from the main laptop; commands are unreliable until the other copy stops. | bot terminal |
 
 ## 7. Schedule (3–8 Dec)
 | Day | Tests |

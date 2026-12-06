@@ -5,7 +5,7 @@
 >   firewall TCP 1883 Private). cam1 fixed IP `10.115.244.50`. The dorm Wi-Fi profile is set to "connect manually", so the PC
 >   does not jump to it when the hotspot is weak. The phone must stay in the room (it is the router).
 > - **Broker:** **amqtt** (Python), not Mosquitto — Windows Smart App Control blocks the unsigned `mosquitto.exe`.
->   Folder `D:\cedt-things\project-embed\broker\` (outside the repo): `start_broker.bat`, `broker.yaml` (0.0.0.0:1883,
+>   Folder `laptop/broker/` in the repo (the running copy on the PM's PC is `D:\cedt-things\project-embed\broker\`): `start_broker.bat`, `broker.yaml` (0.0.0.0:1883,
 >   password file), `make_passwd.py`, `watch.py` (subscribes to `daydial/#`). Same port, topics and login as before.
 > - **PlatformIO:** `pio.exe` is blocked too; run `%USERPROFILE%\.platformio\penv\Scripts\python.exe -m platformio ...`.
 >   Platforms pinned in the repo: gw1 `espressif32@8.0.0`, cam1 `espressif32@6.9.0` (newer ones break the LDR / crash cam1).
@@ -52,7 +52,7 @@ Windows Update: Settings → Windows Update → **Pause updates 1 week** (no res
 | 3.2 Broker password | PowerShell as admin: `cd "C:\Program Files\mosquitto"` then `.\mosquitto_passwd -c passwd daydial` (type a new password; send it to the team only in a private message) |
 | 3.3 Broker config | Copy `laptop/mosquitto.conf` to `C:\Program Files\mosquitto\mosquitto.conf` and change the 3 Phonlaphat paths `D:\D_Downloads\App\Mosquitto\...` to `C:\Program Files\mosquitto\...` (passwd, mosquitto.log, data\). Make the `data` folder |
 | 3.4 Run the broker | As admin: `net stop mosquitto` (the installer service uses its own config), then `.\mosquitto -c mosquitto.conf -v` in its own window. Or edit the service to use this config |
-| 3.5 Python packages | `pip install -r laptop/requirements.txt -r laptop/requirements-bot.txt pyserial` (ultralytics also installs torch; first run downloads `yolov8n.pt`) |
+| 3.5 Python packages | `pip install -r laptop/requirements.txt -r laptop/requirements-bot.txt pyserial` (ultralytics also installs torch; first run downloads the model, `yolov8s.pt`) |
 | 3.6 Optional, faster YOLO on the RTX 3050 | `pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124 --force-reinstall`. CPU is also OK for 1 frame every 5 s |
 | 3.7 Flash the boards | VS Code → Extensions → **PlatformIO IDE**. USB driver for the boards (CH340 or CP210x) if Device Manager shows an unknown device |
 

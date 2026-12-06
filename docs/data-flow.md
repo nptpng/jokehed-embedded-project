@@ -11,7 +11,7 @@
       │                                    ภาพ → labels แล้วลบภาพ                 │
       │                                          │ MQTT daydial/node/cam1        │
       │                                          ▼                              ▼
-      │                            ┌──── Mosquitto broker บนโน้ตบุ๊ก (MQTT) ─────┘
+      │                            ┌──── MQTT broker บนโน้ตบุ๊ก (MQTT) ──────────┘
       ▼                            ▼
                gw1 (ESP32 ในนาฬิกา) + LDR + ultrasonic ของตัวเอง
                กฎ + จับเวลา (4 ใน 5 ผลตรงกัน → เปลี่ยนกิจกรรม)
