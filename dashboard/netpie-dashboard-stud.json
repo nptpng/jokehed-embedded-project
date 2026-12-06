@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "allow_edit": true,
+  "plugins": [],
+  "panes": [
+    {
+      "width": 1,
+      "row": {
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1,
+        "12": 1,
+        "13": 1,
+        "14": 1,
+        "15": 1,
+        "16": 1
+      },
+      "col": {
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1,
+        "12": 1,
+        "13": 1,
+        "14": 1,
+        "15": 1,
+        "16": 1
+      },
+      "title": "กิจกรรมตอนนี้",
+      "col_width": 2,
+      "widgets": [
+        {
+          "type": "html",
+          "settings": {
+            "html": "${(function(){\n\nvar cssTag = '<style id=\"daydial-stud-css\">' + \"\\n@import url(\\\"https://fonts.googleapis.com/css2?family=Kanit:wght@600;700;800;900&display=swap\\\");\\n\\n/* Canvas & Freeboard pane overrides for clean dark Roblox Baseplate look */\\nbody, #board-content, .gridster {\\n  background-color: #0b1324 !important;\\n  background-image: url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Crect x='3' y='3' width='22' height='22' rx='3' fill='rgba(255,255,255,0.015)'/%3E%3Cpath d='M4 24V4H24' fill='none' stroke='rgba(120,175,255,0.065)' stroke-width='1.3'/%3E%3Cpath d='M24 4V24H4' fill='none' stroke='rgba(0,0,0,0.42)' stroke-width='1.3'/%3E%3C/svg%3E\\\"), radial-gradient(circle at 50% 0%, #193159 0%, #0b1324 72%) !important;\\n}\\n.gridster ul li, .gridster .gs-w {\\n  background: transparent !important;\\n  border: none !important;\\n  box-shadow: none !important;\\n  overflow: visible !important;\\n}\\n.gridster ul li > header {\\n  display: none !important;\\n}\\n.gridster ul li .sub-section,\\n.gridster ul li .section,\\n.gridster ul li .html-widget,\\n.gridster ul li .tw-tr {\\n  padding: 0 !important;\\n  margin: 0 !important;\\n  background: transparent !important;\\n  border: none !important;\\n  overflow: visible !important;\\n}\\n\\n/* ── Roblox Stud Window Frame ── */\\n.rs-win {\\n  font-family: \\\"Kanit\\\", \\\"Segoe UI\\\", Tahoma, sans-serif;\\n  background-color: #101624;\\n  background-image: url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Crect x='2.5' y='2.5' width='17' height='17' rx='2.5' fill='rgba(255,255,255,0.018)'/%3E%3Cpath d='M3.5 18.5V3.5H18.5' fill='none' stroke='rgba(255,255,255,0.055)' stroke-width='1.2'/%3E%3Cpath d='M18.5 3.5V18.5H3.5' fill='none' stroke='rgba(0,0,0,0.45)' stroke-width='1.2'/%3E%3C/svg%3E\\\");\\n  border: 3px solid #06080d;\\n  border-radius: 8px;\\n  box-shadow: 0 6px 0 #05070c, 0 10px 22px rgba(0,0,0,0.5), inset 0 0 0 2px rgba(255,255,255,0.07);\\n  overflow: hidden;\\n  color: #ffffff;\\n  box-sizing: border-box;\\n  width: 100%;\\n  height: 100%;\\n  display: flex;\\n  flex-direction: column;\\n}\\n.rs-win * { box-sizing: border-box; }\\n\\n/* ── Classic Roblox Outlined Text ── */\\n.rs-out {\\n  color: #ffffff;\\n  font-weight: 800;\\n  text-shadow:\\n    -1.5px -1.5px 0 #06080d,\\n     1.5px -1.5px 0 #06080d,\\n    -1.5px  1.5px 0 #06080d,\\n     1.5px  1.5px 0 #06080d,\\n     0px    2.5px 0 #06080d;\\n  letter-spacing: 0.2px;\\n}\\n.rs-out-sm {\\n  color: #ffffff;\\n  font-weight: 700;\\n  text-shadow:\\n    -1px -1px 0 #06080d,\\n     1px -1px 0 #06080d,\\n    -1px  1px 0 #06080d,\\n     1px  1px 0 #06080d,\\n     0px  1.8px 0 #06080d;\\n}\\n\\n/* ── Glossy Stud Surface Variants ── */\\n.rs-stud-blue   { background-image: url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect x='2.5' y='2.5' width='15' height='15' rx='2.5' fill='rgba(255,255,255,0.06)'/%3E%3Cpath d='M3.5 16.5V3.5H16.5' fill='none' stroke='rgba(255,255,255,0.34)' stroke-width='1.5'/%3E%3Cpath d='M16.5 3.5V16.5H3.5' fill='none' stroke='rgba(0,0,0,0.28)' stroke-width='1.5'/%3E%3Crect x='6.5' y='6.5' width='7' height='7' rx='1.5' fill='rgba(255,255,255,0.09)'/%3E%3C/svg%3E\\\"), linear-gradient(180deg, #5ce1ff 0%, #1ea6ff 48%, #0a6ce0 100%); }\\n.rs-stud-gold   { background-image: url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect x='2.5' y='2.5' width='15' height='15' rx='2.5' fill='rgba(255,255,255,0.06)'/%3E%3Cpath d='M3.5 16.5V3.5H16.5' fill='none' stroke='rgba(255,255,255,0.34)' stroke-width='1.5'/%3E%3Cpath d='M16.5 3.5V16.5H3.5' fill='none' stroke='rgba(0,0,0,0.28)' stroke-width='1.5'/%3E%3Crect x='6.5' y='6.5' width='7' height='7' rx='1.5' fill='rgba(255,255,255,0.09)'/%3E%3C/svg%3E\\\"), linear-gradient(180deg, #fff176 0%, #ffd026 48%, #e08d00 100%); }\\n.rs-stud-green  { background-image: url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect x='2.5' y='2.5' width='15' height='15' rx='2.5' fill='rgba(255,255,255,0.06)'/%3E%3Cpath d='M3.5 16.5V3.5H16.5' fill='none' stroke='rgba(255,255,255,0.34)' stroke-width='1.5'/%3E%3Cpath d='M16.5 3.5V16.5H3.5' fill='none' stroke='rgba(0,0,0,0.28)' stroke-width='1.5'/%3E%3Crect x='6.5' y='6.5' width='7' height='7' rx='1.5' fill='rgba(255,255,255,0.09)'/%3E%3C/svg%3E\\\"), linear-gradient(180deg, #7cff88 0%, #2ee64d 48%, #0e9e2a 100%); }\\n.rs-stud-red    { background-image: url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect x='2.5' y='2.5' width='15' height='15' rx='2.5' fill='rgba(255,255,255,0.06)'/%3E%3Cpath d='M3.5 16.5V3.5H16.5' fill='none' stroke='rgba(255,255,255,0.34)' stroke-width='1.5'/%3E%3Cpath d='M16.5 3.5V16.5H3.5' fill='none' stroke='rgba(0,0,0,0.28)' stroke-width='1.5'/%3E%3Crect x='6.5' y='6.5' width='7' height='7' rx='1.5' fill='rgba(255,255,255,0.09)'/%3E%3C/svg%3E\\\"), linear-gradient(180deg, #ff7a85 0%, #ff3347 48%, #b30e21 100%); }\\n.rs-stud-purple { background-image: url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect x='2.5' y='2.5' width='15' height='15' rx='2.5' fill='rgba(255,255,255,0.06)'/%3E%3Cpath d='M3.5 16.5V3.5H16.5' fill='none' stroke='rgba(255,255,255,0.34)' stroke-width='1.5'/%3E%3Cpath d='M16.5 3.5V16.5H3.5' fill='none' stroke='rgba(0,0,0,0.28)' stroke-width='1.5'/%3E%3Crect x='6.5' y='6.5' width='7' height='7' rx='1.5' fill='rgba(255,255,255,0.09)'/%3E%3C/svg%3E\\\"), linear-gradient(180deg, #f37cff 0%, #c63bff 48%, #7715c7 100%); }\\n.rs-stud-orange { background-image: url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect x='2.5' y='2.5' width='15' height='15' rx='2.5' fill='rgba(255,255,255,0.06)'/%3E%3Cpath d='M3.5 16.5V3.5H16.5' fill='none' stroke='rgba(255,255,255,0.34)' stroke-width='1.5'/%3E%3Cpath d='M16.5 3.5V16.5H3.5' fill='none' stroke='rgba(0,0,0,0.28)' stroke-width='1.5'/%3E%3Crect x='6.5' y='6.5' width='7' height='7' rx='1.5' fill='rgba(255,255,255,0.09)'/%3E%3C/svg%3E\\\"), linear-gradient(180deg, #ffc266 0%, #ff881a 48%, #c94e00 100%); }\\n.rs-stud-indigo { background-image: url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect x='2.5' y='2.5' width='15' height='15' rx='2.5' fill='rgba(255,255,255,0.06)'/%3E%3Cpath d='M3.5 16.5V3.5H16.5' fill='none' stroke='rgba(255,255,255,0.34)' stroke-width='1.5'/%3E%3Cpath d='M16.5 3.5V16.5H3.5' fill='none' stroke='rgba(0,0,0,0.28)' stroke-width='1.5'/%3E%3Crect x='6.5' y='6.5' width='7' height='7' rx='1.5' fill='rgba(255,255,255,0.09)'/%3E%3C/svg%3E\\\"), linear-gradient(180deg, #889dff 0%, #4c62db 48%, #293899 100%); }\\n.rs-stud-teal   { background-image: url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect x='2.5' y='2.5' width='15' height='15' rx='2.5' fill='rgba(255,255,255,0.06)'/%3E%3Cpath d='M3.5 16.5V3.5H16.5' fill='none' stroke='rgba(255,255,255,0.34)' stroke-width='1.5'/%3E%3Cpath d='M16.5 3.5V16.5H3.5' fill='none' stroke='rgba(0,0,0,0.28)' stroke-width='1.5'/%3E%3Crect x='6.5' y='6.5' width='7' height='7' rx='1.5' fill='rgba(255,255,255,0.09)'/%3E%3C/svg%3E\\\"), linear-gradient(180deg, #5ff5d4 0%, #1ec4a3 48%, #0e7a67 100%); }\\n.rs-stud-slate  { background-image: url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect x='2.5' y='2.5' width='15' height='15' rx='2.5' fill='rgba(255,255,255,0.06)'/%3E%3Cpath d='M3.5 16.5V3.5H16.5' fill='none' stroke='rgba(255,255,255,0.34)' stroke-width='1.5'/%3E%3Cpath d='M16.5 3.5V16.5H3.5' fill='none' stroke='rgba(0,0,0,0.28)' stroke-width='1.5'/%3E%3Crect x='6.5' y='6.5' width='7' height='7' rx='1.5' fill='rgba(255,255,255,0.09)'/%3E%3C/svg%3E\\\"), linear-gradient(180deg, #b8c2cf 0%, #7d8999 48%, #4d5663 100%); }\\n.rs-stud-dark   { background-image: url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Crect x='2.5' y='2.5' width='15' height='15' rx='2.5' fill='rgba(255,255,255,0.06)'/%3E%3Cpath d='M3.5 16.5V3.5H16.5' fill='none' stroke='rgba(255,255,255,0.34)' stroke-width='1.5'/%3E%3Cpath d='M16.5 3.5V16.5H3.5' fill='none' stroke='rgba(0,0,0,0.28)' stroke-width='1.5'/%3E%3Crect x='6.5' y='6.5' width='7' height='7' rx='1.5' fill='rgba(255,255,255,0.09)'/%3E%3C/svg%3E\\\"), linear-gradient(180deg, #3c4659 0%, #262e3d 48%, #181e29 100%); }\\n\\n/* ── Window Header Bar (like Shop / Upgrades / Rebirth) ── */\\n.rs-hdr {\\n  display: flex;\\n  align-items: center;\\n  justify-content: space-between;\\n  padding: 6px 8px;\\n  border-bottom: 3px solid #06080d;\\n  box-shadow: inset 0 3px 0 rgba(255,255,255,0.45), inset 0 -3px 0 rgba(0,0,0,0.28);\\n  min-height: 40px;\\n}\\n.rs-hdr-left {\\n  display: flex;\\n  align-items: center;\\n  gap: 8px;\\n  min-width: 0;\\n}\\n.rs-ico {\\n  width: 26px;\\n  height: 26px;\\n  border-radius: 4px;\\n  background: rgba(255,255,255,0.28);\\n  border: 2px solid #06080d;\\n  box-shadow: inset 0 2px 0 rgba(255,255,255,0.5), 0 2px 0 rgba(0,0,0,0.35);\\n  display: flex;\\n  align-items: center;\\n  justify-content: center;\\n  flex-shrink: 0;\\n}\\n.rs-title {\\n  font-size: 16px;\\n  line-height: 1.1;\\n  white-space: nowrap;\\n  overflow: hidden;\\n  text-overflow: ellipsis;\\n}\\n.rs-badge {\\n  display: inline-flex;\\n  align-items: center;\\n  justify-content: center;\\n  padding: 2px 9px;\\n  min-height: 24px;\\n  border-radius: 4px;\\n  border: 2px solid #06080d;\\n  box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), inset 0 -2px 0 rgba(0,0,0,0.28), 0 2px 0 rgba(0,0,0,0.45);\\n  font-size: 12px;\\n  line-height: 1;\\n  white-space: nowrap;\\n  flex-shrink: 0;\\n}\\n\\n/* ── Body & Sub-Cards ── */\\n.rs-body {\\n  padding: 8px 10px;\\n  flex: 1;\\n  display: flex;\\n  flex-direction: column;\\n  justify-content: space-between;\\n  gap: 6px;\\n}\\n.rs-card {\\n  border: 2.5px solid #06080d;\\n  border-radius: 6px;\\n  box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), inset 0 -3px 0 rgba(0,0,0,0.3), 0 3px 0 rgba(0,0,0,0.45);\\n  padding: 8px 10px;\\n}\\n.rs-inset {\\n  background: rgba(8, 12, 22, 0.72);\\n  border: 2px solid #06080d;\\n  border-radius: 6px;\\n  box-shadow: inset 0 2px 6px rgba(0,0,0,0.65);\\n  padding: 8px 10px;\\n}\\n.rs-row {\\n  display: flex;\\n  align-items: center;\\n  justify-content: space-between;\\n  gap: 8px;\\n}\\n.rs-grid2 {\\n  display: grid;\\n  grid-template-columns: 1fr 1fr;\\n  gap: 8px;\\n}\\n.rs-grid3 {\\n  display: grid;\\n  grid-template-columns: repeat(3, 1fr);\\n  gap: 6px;\\n}\\n.rs-pill {\\n  display: inline-flex;\\n  align-items: center;\\n  justify-content: center;\\n  padding: 3px 10px;\\n  border-radius: 5px;\\n  border: 2px solid #06080d;\\n  box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), inset 0 -2px 0 rgba(0,0,0,0.3), 0 2px 0 rgba(0,0,0,0.45);\\n  font-size: 12px;\\n  font-weight: 800;\\n  min-width: 72px;\\n  text-align: center;\\n}\\n.rs-bar-track {\\n  flex: 1;\\n  height: 18px;\\n  background: #0a0e18;\\n  border: 2px solid #06080d;\\n  border-radius: 5px;\\n  box-shadow: inset 0 2px 5px rgba(0,0,0,0.8);\\n  overflow: hidden;\\n  position: relative;\\n}\\n.rs-bar-fill {\\n  height: 100%;\\n  border-right: 2px solid #06080d;\\n  box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), inset 0 -2px 0 rgba(0,0,0,0.28);\\n  transition: width 0.35s ease;\\n}\\n.rs-wait {\\n  display: flex;\\n  flex-direction: column;\\n  align-items: center;\\n  justify-content: center;\\n  text-align: center;\\n  flex: 1;\\n  padding: 14px;\\n  color: #a9b8d4;\\n  font-size: 13px;\\n  gap: 6px;\\n}\\n\" + '</style>';\n\nvar G_CLS={sleep:\"rs-stud-indigo\",study:\"rs-stud-teal\",entertainment:\"rs-stud-orange\",eating:\"rs-stud-gold\",outside:\"rs-stud-blue\",other:\"rs-stud-slate\"};\nvar G_HEX={sleep:\"#4c62db\",study:\"#1ec4a3\",entertainment:\"#ff881a\",eating:\"#ffd026\",outside:\"#1ea6ff\",other:\"#7d8999\"};\nvar G_TH={sleep:\"นอน\",study:\"เรียน/งาน\",entertainment:\"บันเทิง\",eating:\"กิน\",outside:\"ข้างนอก\",other:\"อื่น ๆ\"};\nvar G_ANG={sleep:15,study:45,entertainment:75,eating:105,outside:135,other:165};\nfunction hm(t){return t?new Date(t*1000).toLocaleTimeString(\"th-TH\",{hour:\"2-digit\",minute:\"2-digit\",timeZone:\"Asia/Bangkok\"}):\"-\";}\nfunction durStr(m){m=Math.max(0,Math.round(m||0));var h=Math.floor(m/60),r=m%60;return h>0?(h+\" ชม. \"+r+\" น.\"):(r+\" นาที\");}\nfunction svgIco(pathD){return '<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"filter:drop-shadow(0 1.5px 0 #000)\">'+pathD+'</svg>';}\nfunction winWrap(hdrCls, icoD, title, badgeCls, badgeTxt, bodyHtml){\n  return '<div class=\"rs-win\">'\n    +'<div class=\"rs-hdr '+hdrCls+'\">'\n      +'<div class=\"rs-hdr-left\"><div class=\"rs-ico\">'+svgIco(icoD)+'</div><span class=\"rs-title rs-out\">'+title+'</span></div>'\n      +(badgeTxt?'<span class=\"rs-badge rs-out-sm '+badgeCls+'\">'+badgeTxt+'</span>':'')\n    +'</div>'\n    +'<div class=\"rs-body\">'+bodyHtml+'</div>'\n  +'</div>';\n}\n\nvar s = #[\"daydial-gw1\"][\"shadow\"] || {};\nvar online = (#[\"daydial-gw1\"] && #[\"daydial-gw1\"][\"status\"] == 1);\nif (!s.activity) {\n  return cssTag + winWrap(\"rs-stud-blue\", '<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>', \"กิจกรรมตอนนี้\", online?\"rs-stud-green\":\"rs-stud-red\", online?\"ONLINE\":\"WAIT\",\n    '<div class=\"rs-wait\"><div class=\"rs-pill rs-stud-dark rs-out-sm\">WAITING</div><div>รอ gw1 ส่งข้อมูล activity...</div></div>');\n}\nvar g = s.group || \"other\";\nvar cls = G_CLS[g] || \"rs-stud-slate\";\nvar ang = G_ANG[g] || 165;\nvar mins = s.since ? Math.max(0, Math.round(((s.ts || s.state_ts) - s.since) / 60)) : 0;\n\n// Build live 6-sector semi-circle DayDial SVG (15°..165° mapped left->right)\nvar segColors = [\"#4c62db\",\"#1ec4a3\",\"#ff881a\",\"#ffd026\",\"#1ea6ff\",\"#7d8999\"];\nvar segs = \"\";\nfor (var i = 0; i < 6; i++) {\n  var a1 = Math.PI - (i * Math.PI / 6);\n  var a2 = Math.PI - ((i + 1) * Math.PI / 6);\n  var rO = 48, rI = 26, cx = 56, cy = 54;\n  var x1 = cx + rO * Math.cos(a1), y1 = cy - rO * Math.sin(a1);\n  var x2 = cx + rO * Math.cos(a2), y2 = cy - rO * Math.sin(a2);\n  var x3 = cx + rI * Math.cos(a2), y3 = cy - rI * Math.sin(a2);\n  var x4 = cx + rI * Math.cos(a1), y4 = cy - rI * Math.sin(a1);\n  segs += '<path d=\"M'+x1.toFixed(1)+' '+y1.toFixed(1)+' A'+rO+' '+rO+' 0 0 1 '+x2.toFixed(1)+' '+y2.toFixed(1)+' L'+x3.toFixed(1)+' '+y3.toFixed(1)+' A'+rI+' '+rI+' 0 0 0 '+x4.toFixed(1)+' '+y4.toFixed(1)+' Z\" fill=\"'+segColors[i]+'\" stroke=\"#06080d\" stroke-width=\"2\"/>';\n}\nvar rad = (180 - ang) * Math.PI / 180;\nvar nx = 56 + 40 * Math.cos(rad), ny = 54 - 40 * Math.sin(rad);\nvar dialSvg = '<svg width=\"112\" height=\"62\" viewBox=\"0 0 112 62\" style=\"flex-shrink:0\">'\n  + segs\n  + '<line x1=\"56\" y1=\"54\" x2=\"'+nx.toFixed(1)+'\" y2=\"'+ny.toFixed(1)+'\" stroke=\"#06080d\" stroke-width=\"6.5\" stroke-linecap=\"round\"/>'\n  + '<line x1=\"56\" y1=\"54\" x2=\"'+nx.toFixed(1)+'\" y2=\"'+ny.toFixed(1)+'\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\"/>'\n  + '<circle cx=\"56\" cy=\"54\" r=\"7\" fill=\"#ffd026\" stroke=\"#06080d\" stroke-width=\"2.5\"/>'\n  + '</svg>';\n\nvar flags = \"\";\nif (s.private) flags += '<span class=\"rs-badge rs-stud-gold rs-out-sm\" style=\"margin-left:4px\">PRIVATE</span>';\nif (s.manual)  flags += '<span class=\"rs-badge rs-stud-purple rs-out-sm\" style=\"margin-left:4px\">MANUAL</span>';\n\nvar body = ''\n  + '<div class=\"rs-card '+cls+'\" style=\"display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px\">'\n    + '<div style=\"min-width:0\">'\n      + '<div class=\"rs-out-sm\" style=\"font-size:11px;opacity:0.95;text-transform:uppercase\">CURRENT ACTIVITY '+flags+'</div>'\n      + '<div class=\"rs-out\" style=\"font-size:32px;line-height:1.08;text-transform:uppercase;word-break:break-word\">'+s.activity+'</div>'\n      + '<div class=\"rs-out-sm\" style=\"font-size:14px;margin-top:3px\">กลุ่ม '+(G_TH[g]||g)+' <span style=\"opacity:0.9\">('+g+' · '+ang+'°)</span></div>'\n    + '</div>'\n    + dialSvg\n  + '</div>'\n  + '<div class=\"rs-grid3\">'\n    + '<div class=\"rs-inset\" style=\"text-align:center\"><div style=\"font-size:11px;color:#8fa3c7\">เริ่มเวลา</div><div class=\"rs-out-sm\" style=\"font-size:15px\">'+hm(s.since)+'</div></div>'\n    + '<div class=\"rs-inset\" style=\"text-align:center\"><div style=\"font-size:11px;color:#8fa3c7\">ต่อเนื่อง</div><div class=\"rs-out-sm\" style=\"font-size:15px;color:#7cff88\">'+durStr(mins)+'</div></div>'\n    + '<div class=\"rs-inset\" style=\"text-align:center\"><div style=\"font-size:11px;color:#8fa3c7\">อัปเดต</div><div class=\"rs-out-sm\" style=\"font-size:15px\">'+hm(s.ts)+'</div></div>'\n  + '</div>';\n\nreturn cssTag + winWrap(\"rs-stud-blue\", '<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>', \"กิจกรรมตอนนี้\", online?\"rs-stud-green\":\"rs-stud-red\", online?\"LIVE\":\"OFFLINE\", body);\n\n})()}",
+            "height": 7
+          }
+        }
+      ]
+    },
+    {
+      "width": 1,
+      "row": {
+        "1": 20,
+        "2": 20,
+        "3": 20,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1,
+        "12": 1,
+        "13": 1,
+        "14": 1,
+        "15": 1,
+        "16": 1
+      },
+      "col": {
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 3,
+        "5": 3,
+        "6": 3,
+        "7": 3,
+        "8": 3,
+        "9": 3,
+        "10": 3,
+        "11": 3,
+        "12": 3,
+        "13": 3,
+        "14": 3,
+        "15": 3,
+        "16": 3
+      },
+      "title": "โต๊ะ (gw1)",
+      "col_width": 2,
+      "widgets": [
+        {
+          "type": "html",
+          "settings": {
+            "html": "${(function(){\n\n\nvar G_CLS={sleep:\"rs-stud-indigo\",study:\"rs-stud-teal\",entertainment:\"rs-stud-orange\",eating:\"rs-stud-gold\",outside:\"rs-stud-blue\",other:\"rs-stud-slate\"};\nvar G_HEX={sleep:\"#4c62db\",study:\"#1ec4a3\",entertainment:\"#ff881a\",eating:\"#ffd026\",outside:\"#1ea6ff\",other:\"#7d8999\"};\nvar G_TH={sleep:\"นอน\",study:\"เรียน/งาน\",entertainment:\"บันเทิง\",eating:\"กิน\",outside:\"ข้างนอก\",other:\"อื่น ๆ\"};\nvar G_ANG={sleep:15,study:45,entertainment:75,eating:105,outside:135,other:165};\nfunction hm(t){return t?new Date(t*1000).toLocaleTimeString(\"th-TH\",{hour:\"2-digit\",minute:\"2-digit\",timeZone:\"Asia/Bangkok\"}):\"-\";}\nfunction durStr(m){m=Math.max(0,Math.round(m||0));var h=Math.floor(m/60),r=m%60;return h>0?(h+\" ชม. \"+r+\" น.\"):(r+\" นาที\");}\nfunction svgIco(pathD){return '<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"filter:drop-shadow(0 1.5px 0 #000)\">'+pathD+'</svg>';}\nfunction winWrap(hdrCls, icoD, title, badgeCls, badgeTxt, bodyHtml){\n  return '<div class=\"rs-win\">'\n    +'<div class=\"rs-hdr '+hdrCls+'\">'\n      +'<div class=\"rs-hdr-left\"><div class=\"rs-ico\">'+svgIco(icoD)+'</div><span class=\"rs-title rs-out\">'+title+'</span></div>'\n      +(badgeTxt?'<span class=\"rs-badge rs-out-sm '+badgeCls+'\">'+badgeTxt+'</span>':'')\n    +'</div>'\n    +'<div class=\"rs-body\">'+bodyHtml+'</div>'\n  +'</div>';\n}\n\nvar s = #[\"daydial-gw1\"][\"shadow\"] || {};\nvar light = s.light;\nvar hasLight = light !== null && light !== undefined;\nvar pct = hasLight ? Math.max(0, Math.min(100, Math.round(light / 4095 * 100))) : 0;\nvar isDark = (s.light_dark !== null && s.light_dark !== undefined) ? !!s.light_dark : (hasLight && light <= 1500);\nvar deskValid = !!s.desk_valid;\nvar atDesk = !!(s.desk_present && deskValid);\nvar dist = (s.dist_cm != null && s.dist_cm < 999) ? (s.dist_cm + \" cm\") : \"—\";\n\nvar body = ''\n  + '<div class=\"rs-card '+(isDark ? \"rs-stud-indigo\" : \"rs-stud-gold\")+'\">'\n    + '<div class=\"rs-row\" style=\"margin-bottom:6px\">'\n      + '<span class=\"rs-out-sm\" style=\"font-size:13px\">แสงที่โต๊ะ (LDR)</span>'\n      + '<span class=\"rs-badge rs-out-sm '+(isDark ? \"rs-stud-dark\" : \"rs-stud-green\")+'\">'+(hasLight ? (isDark ? \"มืด (DARK)\" : \"สว่าง (LIGHT)\") : \"—\")+'</span>'\n    + '</div>'\n    + '<div class=\"rs-row\">'\n      + '<div class=\"rs-bar-track\"><div class=\"rs-bar-fill '+(isDark ? \"rs-stud-purple\" : \"rs-stud-orange\")+'\" style=\"width:'+pct+'%\"></div></div>'\n      + '<span class=\"rs-out\" style=\"font-size:18px;min-width:54px;text-align:right\">'+(hasLight ? light : \"—\")+'</span>'\n    + '</div>'\n    + '<div class=\"rs-out-sm\" style=\"font-size:10.5px;opacity:0.9;margin-top:3px\">ADC 0–4095 ('+pct+'%)</div>'\n  + '</div>'\n  + '<div class=\"rs-grid2\">'\n    + '<div class=\"rs-card '+(atDesk ? \"rs-stud-green\" : \"rs-stud-dark\")+'\" style=\"text-align:center\">'\n      + '<div class=\"rs-out-sm\" style=\"font-size:11px;opacity:0.95\">มีคนที่โต๊ะ</div>'\n      + '<div class=\"rs-out\" style=\"font-size:20px;margin-top:2px\">'+(deskValid ? (atDesk ? \"มีคน\" : \"ว่าง\") : \"ไม่มีค่า\")+'</div>'\n    + '</div>'\n    + '<div class=\"rs-card rs-stud-blue\" style=\"text-align:center\">'\n      + '<div class=\"rs-out-sm\" style=\"font-size:11px;opacity:0.95\">ระยะ Ultrasonic</div>'\n      + '<div class=\"rs-out\" style=\"font-size:20px;margin-top:2px\">'+dist+'</div>'\n    + '</div>'\n  + '</div>';\n\nreturn winWrap(\"rs-stud-gold\", '<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 20h8M12 16v4\"/>', \"โต๊ะ (gw1)\", atDesk?\"rs-stud-green\":\"rs-stud-slate\", atDesk?\"AT DESK\":\"EMPTY\", body);\n\n})()}",
+            "height": 7
+          }
+        }
+      ]
+    },
+    {
+      "width": 1,
+      "row": {
+        "1": 39,
+        "2": 39,
+        "3": 39,
+        "4": 20,
+        "5": 20,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1,
+        "12": 1,
+        "13": 1,
+        "14": 1,
+        "15": 1,
+        "16": 1
+      },
+      "col": {
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 5,
+        "7": 5,
+        "8": 5,
+        "9": 5,
+        "10": 5,
+        "11": 5,
+        "12": 5,
+        "13": 5,
+        "14": 5,
+        "15": 5,
+        "16": 5
+      },
+      "title": "สถานะอุปกรณ์",
+      "col_width": 2,
+      "widgets": [
+        {
+          "type": "html",
+          "settings": {
+            "html": "${(function(){\n\n\nvar G_CLS={sleep:\"rs-stud-indigo\",study:\"rs-stud-teal\",entertainment:\"rs-stud-orange\",eating:\"rs-stud-gold\",outside:\"rs-stud-blue\",other:\"rs-stud-slate\"};\nvar G_HEX={sleep:\"#4c62db\",study:\"#1ec4a3\",entertainment:\"#ff881a\",eating:\"#ffd026\",outside:\"#1ea6ff\",other:\"#7d8999\"};\nvar G_TH={sleep:\"นอน\",study:\"เรียน/งาน\",entertainment:\"บันเทิง\",eating:\"กิน\",outside:\"ข้างนอก\",other:\"อื่น ๆ\"};\nvar G_ANG={sleep:15,study:45,entertainment:75,eating:105,outside:135,other:165};\nfunction hm(t){return t?new Date(t*1000).toLocaleTimeString(\"th-TH\",{hour:\"2-digit\",minute:\"2-digit\",timeZone:\"Asia/Bangkok\"}):\"-\";}\nfunction durStr(m){m=Math.max(0,Math.round(m||0));var h=Math.floor(m/60),r=m%60;return h>0?(h+\" ชม. \"+r+\" น.\"):(r+\" นาที\");}\nfunction svgIco(pathD){return '<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"filter:drop-shadow(0 1.5px 0 #000)\">'+pathD+'</svg>';}\nfunction winWrap(hdrCls, icoD, title, badgeCls, badgeTxt, bodyHtml){\n  return '<div class=\"rs-win\">'\n    +'<div class=\"rs-hdr '+hdrCls+'\">'\n      +'<div class=\"rs-hdr-left\"><div class=\"rs-ico\">'+svgIco(icoD)+'</div><span class=\"rs-title rs-out\">'+title+'</span></div>'\n      +(badgeTxt?'<span class=\"rs-badge rs-out-sm '+badgeCls+'\">'+badgeTxt+'</span>':'')\n    +'</div>'\n    +'<div class=\"rs-body\">'+bodyHtml+'</div>'\n  +'</div>';\n}\n\nvar s = #[\"daydial-gw1\"][\"shadow\"] || {};\nvar on = s.online || {};\nvar gwOn = (#[\"daydial-gw1\"] && #[\"daydial-gw1\"][\"status\"] == 1);\nvar list = [\n  {name:\"gw1 (NETPIE)\",       sub:\"ESP32 Gateway · TLS\", ok:gwOn},\n  {name:\"bed1\",               sub:\"Sensor Node · เตียง\",  ok:!!on.bed1},\n  {name:\"cam1\",               sub:\"ESP32-CAM · YOLO\",    ok:!!on.cam1},\n  {name:\"laptop (Mosquitto)\", sub:\"Local Broker\",        ok:!!on.laptop},\n  {name:\"pc1\",                sub:\"PC Activity Watcher\", ok:!!on.pc1}\n];\nvar cnt = 0; list.forEach(function(x){ if(x.ok) cnt++; });\nvar rows = \"\";\nlist.forEach(function(x){\n  rows += '<div class=\"rs-inset rs-row\" style=\"padding:4px 8px\">'\n    + '<div style=\"min-width:0\"><div class=\"rs-out-sm\" style=\"font-size:12.5px;line-height:1.1\">'+x.name+'</div><div style=\"font-size:9.5px;color:#8fa3c7\">'+x.sub+'</div></div>'\n    + '<span class=\"rs-pill rs-out-sm '+(x.ok ? \"rs-stud-green\" : \"rs-stud-red\")+'\">'+(x.ok ? \"ONLINE\" : \"OFFLINE\")+'</span>'\n  + '</div>';\n});\nreturn winWrap(\"rs-stud-green\", '<path d=\"M5 12.55a11 11 0 0 1 14.08 0\"/><path d=\"M8.53 16.11a6 6 0 0 1 6.95 0\"/><circle cx=\"12\" cy=\"20\" r=\"1\"/>', \"สถานะอุปกรณ์\", cnt>0?\"rs-stud-gold\":\"rs-stud-red\", cnt+\" / 5 ON\", rows);\n\n})()}",
+            "height": 7
+          }
+        }
+      ]
+    },
+    {
+      "width": 1,
+      "row": {
+        "1": 58,
+        "2": 58,
+        "3": 58,
+        "4": 20,
+        "5": 20,
+        "6": 20,
+        "7": 20,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1,
+        "12": 1,
+        "13": 1,
+        "14": 1,
+        "15": 1,
+        "16": 1
+      },
+      "col": {
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 3,
+        "5": 3,
+        "6": 1,
+        "7": 1,
+        "8": 7,
+        "9": 7,
+        "10": 7,
+        "11": 7,
+        "12": 7,
+        "13": 7,
+        "14": 7,
+        "15": 7,
+        "16": 7
+      },
+      "title": "วันนี้ (6 กลุ่ม)",
+      "col_width": 2,
+      "widgets": [
+        {
+          "type": "html",
+          "settings": {
+            "html": "${(function(){\n\n\nvar G_CLS={sleep:\"rs-stud-indigo\",study:\"rs-stud-teal\",entertainment:\"rs-stud-orange\",eating:\"rs-stud-gold\",outside:\"rs-stud-blue\",other:\"rs-stud-slate\"};\nvar G_HEX={sleep:\"#4c62db\",study:\"#1ec4a3\",entertainment:\"#ff881a\",eating:\"#ffd026\",outside:\"#1ea6ff\",other:\"#7d8999\"};\nvar G_TH={sleep:\"นอน\",study:\"เรียน/งาน\",entertainment:\"บันเทิง\",eating:\"กิน\",outside:\"ข้างนอก\",other:\"อื่น ๆ\"};\nvar G_ANG={sleep:15,study:45,entertainment:75,eating:105,outside:135,other:165};\nfunction hm(t){return t?new Date(t*1000).toLocaleTimeString(\"th-TH\",{hour:\"2-digit\",minute:\"2-digit\",timeZone:\"Asia/Bangkok\"}):\"-\";}\nfunction durStr(m){m=Math.max(0,Math.round(m||0));var h=Math.floor(m/60),r=m%60;return h>0?(h+\" ชม. \"+r+\" น.\"):(r+\" นาที\");}\nfunction svgIco(pathD){return '<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"filter:drop-shadow(0 1.5px 0 #000)\">'+pathD+'</svg>';}\nfunction winWrap(hdrCls, icoD, title, badgeCls, badgeTxt, bodyHtml){\n  return '<div class=\"rs-win\">'\n    +'<div class=\"rs-hdr '+hdrCls+'\">'\n      +'<div class=\"rs-hdr-left\"><div class=\"rs-ico\">'+svgIco(icoD)+'</div><span class=\"rs-title rs-out\">'+title+'</span></div>'\n      +(badgeTxt?'<span class=\"rs-badge rs-out-sm '+badgeCls+'\">'+badgeTxt+'</span>':'')\n    +'</div>'\n    +'<div class=\"rs-body\">'+bodyHtml+'</div>'\n  +'</div>';\n}\n\nvar s = #[\"daydial-gw1\"][\"shadow\"] || {};\nvar t = s.today_min;\nif (!t) {\n  return winWrap(\"rs-stud-orange\", '<path d=\"M3 3v18h18\"/><path d=\"M7 14l4-4 3 3 5-6\"/>', \"วันนี้ (6 กลุ่ม)\", \"rs-stud-dark\", \"—\",\n    '<div class=\"rs-wait\">รอข้อมูล today_min จาก gw1...</div>');\n}\nvar keys = [\"sleep\",\"study\",\"entertainment\",\"eating\",\"outside\",\"other\"];\nvar max = 1, total = 0;\nkeys.forEach(function(k){ var v = t[k] || 0; max = Math.max(max, v); total += v; });\n\nvar rows = \"\";\nkeys.forEach(function(k){\n  var v = t[k] || 0;\n  var pct = v > 0 ? Math.max(6, Math.round(v / max * 100)) : 0;\n  rows += '<div class=\"rs-row\" style=\"gap:6px\">'\n    + '<span class=\"rs-out-sm\" style=\"width:68px;font-size:12.5px;flex-shrink:0\">'+G_TH[k]+'</span>'\n    + '<div class=\"rs-bar-track\"><div class=\"rs-bar-fill '+G_CLS[k]+'\" style=\"width:'+pct+'%\"></div></div>'\n    + '<span class=\"rs-badge rs-out-sm '+(v>0 ? G_CLS[k] : \"rs-stud-dark\")+'\" style=\"min-width:86px;font-size:11.5px\">'+Math.floor(v/60)+' ชม. '+(v%60)+' น.</span>'\n  + '</div>';\n});\nvar footer = '<div class=\"rs-row\" style=\"margin-top:2px;font-size:11px;color:#9cb0d4\"><span>วันที่ '+(s.day||\"-\")+'</span><span>รวมทั้งหมด <b style=\"color:#ffd026\">'+durStr(total)+'</b></span></div>';\nreturn winWrap(\"rs-stud-orange\", '<rect x=\"3\" y=\"10\" width=\"4\" height=\"10\"/><rect x=\"10\" y=\"6\" width=\"4\" height=\"14\"/><rect x=\"17\" y=\"3\" width=\"4\" height=\"17\"/>', \"วันนี้ (6 กลุ่ม)\", \"rs-stud-gold\", s.day||\"TODAY\", rows + footer);\n\n})()}",
+            "height": 7
+          }
+        }
+      ]
+    },
+    {
+      "width": 1,
+      "row": {
+        "1": 77,
+        "2": 77,
+        "3": 77,
+        "4": 39,
+        "5": 39,
+        "6": 20,
+        "7": 20,
+        "8": 20,
+        "9": 20,
+        "10": 1,
+        "11": 1,
+        "12": 1,
+        "13": 1,
+        "14": 1,
+        "15": 1,
+        "16": 1
+      },
+      "col": {
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 3,
+        "7": 3,
+        "8": 1,
+        "9": 1,
+        "10": 9,
+        "11": 9,
+        "12": 9,
+        "13": 9,
+        "14": 9,
+        "15": 9,
+        "16": 9
+      },
+      "title": "เหตุการณ์ล่าสุด",
+      "col_width": 2,
+      "widgets": [
+        {
+          "type": "html",
+          "settings": {
+            "html": "${(function(){\n\n\nvar G_CLS={sleep:\"rs-stud-indigo\",study:\"rs-stud-teal\",entertainment:\"rs-stud-orange\",eating:\"rs-stud-gold\",outside:\"rs-stud-blue\",other:\"rs-stud-slate\"};\nvar G_HEX={sleep:\"#4c62db\",study:\"#1ec4a3\",entertainment:\"#ff881a\",eating:\"#ffd026\",outside:\"#1ea6ff\",other:\"#7d8999\"};\nvar G_TH={sleep:\"นอน\",study:\"เรียน/งาน\",entertainment:\"บันเทิง\",eating:\"กิน\",outside:\"ข้างนอก\",other:\"อื่น ๆ\"};\nvar G_ANG={sleep:15,study:45,entertainment:75,eating:105,outside:135,other:165};\nfunction hm(t){return t?new Date(t*1000).toLocaleTimeString(\"th-TH\",{hour:\"2-digit\",minute:\"2-digit\",timeZone:\"Asia/Bangkok\"}):\"-\";}\nfunction durStr(m){m=Math.max(0,Math.round(m||0));var h=Math.floor(m/60),r=m%60;return h>0?(h+\" ชม. \"+r+\" น.\"):(r+\" นาที\");}\nfunction svgIco(pathD){return '<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"filter:drop-shadow(0 1.5px 0 #000)\">'+pathD+'</svg>';}\nfunction winWrap(hdrCls, icoD, title, badgeCls, badgeTxt, bodyHtml){\n  return '<div class=\"rs-win\">'\n    +'<div class=\"rs-hdr '+hdrCls+'\">'\n      +'<div class=\"rs-hdr-left\"><div class=\"rs-ico\">'+svgIco(icoD)+'</div><span class=\"rs-title rs-out\">'+title+'</span></div>'\n      +(badgeTxt?'<span class=\"rs-badge rs-out-sm '+badgeCls+'\">'+badgeTxt+'</span>':'')\n    +'</div>'\n    +'<div class=\"rs-body\">'+bodyHtml+'</div>'\n  +'</div>';\n}\n\nvar s = #[\"daydial-gw1\"][\"shadow\"] || {};\nvar e = s.last_event;\nif (!e || !e.activity) {\n  var emptyBody = '<div class=\"rs-inset rs-wait\">'\n    + '<span class=\"rs-pill rs-stud-purple rs-out-sm\">NO EVENT YET</span>'\n    + '<div style=\"line-height:1.4\">ยังไม่มีกิจกรรมที่ปิด<br><span style=\"font-size:11.5px;color:#7e92b8\">(gw1 ส่ง last_event เมื่อเปลี่ยนกิจกรรมที่นาน ≥ 1 นาที)</span></div>'\n  + '</div>';\n  return winWrap(\"rs-stud-purple\", '<polygon points=\"12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9\"/>', \"เหตุการณ์ล่าสุด\", \"rs-stud-dark\", \"WAIT\", emptyBody);\n}\nvar g = e.group || \"other\";\nvar cls = G_CLS[g] || \"rs-stud-slate\";\nvar mins = Math.round((e.duration_s || 0) / 60);\nvar badge = \"#\" + (e.event_no || 1) + (e.event_rev > 1 ? (\" · R\" + e.event_rev) : \"\");\n\nvar body = ''\n  + '<div class=\"rs-card '+cls+'\">'\n    + '<div class=\"rs-row\">'\n      + '<span class=\"rs-out-sm\" style=\"font-size:11px;opacity:0.95\">CLOSED ACTIVITY</span>'\n      + (e.multitask ? '<span class=\"rs-badge rs-stud-red rs-out-sm\">MULTITASK</span>' : '')\n    + '</div>'\n    + '<div class=\"rs-out\" style=\"font-size:26px;line-height:1.1;text-transform:uppercase;margin-top:2px\">'+e.activity+'</div>'\n    + '<div class=\"rs-out-sm\" style=\"font-size:13px\">กลุ่ม '+(G_TH[g]||g)+' ('+g+')</div>'\n  + '</div>'\n  + '<div class=\"rs-grid2\">'\n    + '<div class=\"rs-inset\" style=\"text-align:center\"><div style=\"font-size:11px;color:#8fa3c7\">ช่วงเวลา</div><div class=\"rs-out-sm\" style=\"font-size:15px\">'+hm(e.start)+' – '+hm(e.end)+'</div></div>'\n    + '<div class=\"rs-inset\" style=\"text-align:center\"><div style=\"font-size:11px;color:#8fa3c7\">ระยะเวลา</div><div class=\"rs-out-sm\" style=\"font-size:15px;color:#ffd026\">'+durStr(mins)+'</div></div>'\n  + '</div>';\n\nreturn winWrap(\"rs-stud-purple\", '<polygon points=\"12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9\"/>', \"เหตุการณ์ล่าสุด\", \"rs-stud-gold\", badge, body);\n\n})()}",
+            "height": 7
+          }
+        }
+      ]
+    },
+    {
+      "width": 1,
+      "row": {
+        "1": 96,
+        "2": 96,
+        "3": 96,
+        "4": 39,
+        "5": 39,
+        "6": 20,
+        "7": 20,
+        "8": 20,
+        "9": 20,
+        "10": 20,
+        "11": 20,
+        "12": 1,
+        "13": 1,
+        "14": 1,
+        "15": 1,
+        "16": 1
+      },
+      "col": {
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 3,
+        "5": 3,
+        "6": 5,
+        "7": 5,
+        "8": 3,
+        "9": 3,
+        "10": 1,
+        "11": 1,
+        "12": 11,
+        "13": 11,
+        "14": 11,
+        "15": 11,
+        "16": 11
+      },
+      "title": "bed1 → gw1",
+      "col_width": 2,
+      "widgets": [
+        {
+          "type": "html",
+          "settings": {
+            "html": "${(function(){\n\n\nvar G_CLS={sleep:\"rs-stud-indigo\",study:\"rs-stud-teal\",entertainment:\"rs-stud-orange\",eating:\"rs-stud-gold\",outside:\"rs-stud-blue\",other:\"rs-stud-slate\"};\nvar G_HEX={sleep:\"#4c62db\",study:\"#1ec4a3\",entertainment:\"#ff881a\",eating:\"#ffd026\",outside:\"#1ea6ff\",other:\"#7d8999\"};\nvar G_TH={sleep:\"นอน\",study:\"เรียน/งาน\",entertainment:\"บันเทิง\",eating:\"กิน\",outside:\"ข้างนอก\",other:\"อื่น ๆ\"};\nvar G_ANG={sleep:15,study:45,entertainment:75,eating:105,outside:135,other:165};\nfunction hm(t){return t?new Date(t*1000).toLocaleTimeString(\"th-TH\",{hour:\"2-digit\",minute:\"2-digit\",timeZone:\"Asia/Bangkok\"}):\"-\";}\nfunction durStr(m){m=Math.max(0,Math.round(m||0));var h=Math.floor(m/60),r=m%60;return h>0?(h+\" ชม. \"+r+\" น.\"):(r+\" นาที\");}\nfunction svgIco(pathD){return '<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"filter:drop-shadow(0 1.5px 0 #000)\">'+pathD+'</svg>';}\nfunction winWrap(hdrCls, icoD, title, badgeCls, badgeTxt, bodyHtml){\n  return '<div class=\"rs-win\">'\n    +'<div class=\"rs-hdr '+hdrCls+'\">'\n      +'<div class=\"rs-hdr-left\"><div class=\"rs-ico\">'+svgIco(icoD)+'</div><span class=\"rs-title rs-out\">'+title+'</span></div>'\n      +(badgeTxt?'<span class=\"rs-badge rs-out-sm '+badgeCls+'\">'+badgeTxt+'</span>':'')\n    +'</div>'\n    +'<div class=\"rs-body\">'+bodyHtml+'</div>'\n  +'</div>';\n}\n\nvar s = #[\"daydial-gw1\"][\"shadow\"] || {};\nvar b = s.bed1 || {};\nvar on = s.online || {};\nvar onBed = (b.on_bed == 1);\nvar shower = !!b.shower_on;\nvar espOn = !!on.bed1_espnow;\nvar via = (b.via || \"—\").toUpperCase();\nvar seq = (b.seq != null) ? b.seq : \"—\";\nvar vib = (b.vib != null) ? b.vib : 0;\nvar rxEsp = (b.rx_espnow != null) ? b.rx_espnow : 0;\nvar rxMqtt = (b.rx_mqtt != null) ? b.rx_mqtt : 0;\n\nvar body = ''\n  + '<div class=\"rs-grid3\">'\n    + '<div class=\"rs-card '+(onBed ? \"rs-stud-indigo\" : \"rs-stud-dark\")+'\" style=\"text-align:center;padding:7px 4px\">'\n      + '<div class=\"rs-out-sm\" style=\"font-size:10.5px\">บนเตียง (IR)</div>'\n      + '<div class=\"rs-out\" style=\"font-size:14px;margin-top:2px\">'+(onBed ? \"อยู่บนเตียง\" : \"ไม่อยู่\")+'</div>'\n    + '</div>'\n    + '<div class=\"rs-card '+(shower ? \"rs-stud-blue\" : \"rs-stud-dark\")+'\" style=\"text-align:center;padding:7px 4px\">'\n      + '<div class=\"rs-out-sm\" style=\"font-size:10.5px\">อาบน้ำ (ปุ่ม)</div>'\n      + '<div class=\"rs-out\" style=\"font-size:14px;margin-top:2px\">'+(shower ? \"อาบน้ำ\" : \"ปิด\")+'</div>'\n    + '</div>'\n    + '<div class=\"rs-card '+(espOn ? \"rs-stud-green\" : \"rs-stud-red\")+'\" style=\"text-align:center;padding:7px 4px\">'\n      + '<div class=\"rs-out-sm\" style=\"font-size:10.5px\">ESP-NOW</div>'\n      + '<div class=\"rs-out\" style=\"font-size:14px;margin-top:2px\">'+(espOn ? \"ONLINE\" : \"OFFLINE\")+'</div>'\n    + '</div>'\n  + '</div>'\n  + '<div class=\"rs-grid2\">'\n    + '<div class=\"rs-inset rs-row\" style=\"padding:6px 9px\"><span style=\"font-size:11.5px;color:#8fa3c7\">มาทาง</span><span class=\"rs-badge rs-out-sm rs-stud-blue\">'+via+'</span></div>'\n    + '<div class=\"rs-inset rs-row\" style=\"padding:6px 9px\"><span style=\"font-size:11.5px;color:#8fa3c7\">seq / vib</span><span class=\"rs-out-sm\" style=\"font-size:13.5px\">#'+seq+' · '+vib+'</span></div>'\n  + '</div>'\n  + '<div class=\"rs-inset rs-row\" style=\"padding:6px 10px\">'\n    + '<span style=\"font-size:12px;color:#8fa3c7\">รับทาง ESP-NOW / MQTT</span>'\n    + '<span class=\"rs-badge rs-out-sm rs-stud-gold\">'+rxEsp+' / '+rxMqtt+' ข้อความ</span>'\n  + '</div>';\n\nreturn winWrap(\"rs-stud-red\", '<path d=\"M2 17v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5\"/><path d=\"M2 14h20\"/><path d=\"M6 10V7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3\"/>', \"bed1 → gw1 (ESP-NOW)\", espOn?\"rs-stud-green\":\"rs-stud-dark\", via, body);\n\n})()}",
+            "height": 7
+          }
+        }
+      ]
+    }
+  ],
+  "datasources": [
+    {
+      "name": "dash",
+      "type": "piedash_datasource",
+      "settings": {
+        "name": "dash",
+        "dashid": "DH169674246727",
+        "platform": "NETPIE"
+      }
+    },
+    {
+      "name": "var",
+      "type": "localstore_datasource",
+      "settings": {
+        "namespace": "DH169674246727"
+      }
+    }
+  ],
+  "columns": 16
+}
