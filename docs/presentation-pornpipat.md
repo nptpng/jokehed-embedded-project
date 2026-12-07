@@ -175,41 +175,7 @@ cmd  ─┘  setPrivate / setManual            └─► activityChanged → ser
 
 ---
 
-## 8. คำถามที่น่าจะโดนถาม (Q&A prep)
-
-**Q: AI อยู่ตรงไหน if-else ไม่ใช่ AI หรือเปล่า?**
-A: AI คือ YOLOv8n (pre-trained COCO, Ultralytics) แปลงภาพเป็น object labels · rules บน gw1 ใช้ผลของ AI ร่วมกับ sensor อื่นสั่ง servo — นี่คือ M4: AI output ขับ actuator
-
-**Q: ทำไมไม่รัน YOLO บน ESP32?**
-A: ESP32 RAM ~520 KB ไม่พอสำหรับ YOLO · ESP32-CAM ทำหน้าที่ sensor (อ่านภาพด้วย firmware ของเราเอง) โน้ตบุ๊กทำ inference
-
-**Q: ถ้าโน้ตบุ๊กดับล่ะ?**
-A: เตียงส่งตรงหา gw1 ทาง ESP-NOW กฎเตียง (sleep/bed_rest/shower) ยังทำงาน เข็มยังหมุน ส่วนโต๊ะเป็น unknown เพราะข้อมูลกล้องหมดอายุใน 15 วิ
-
-**Q: ทำไมต้อง 4 ใน 5? ทำไมไม่ 3 ใน 5?**
-A: trade-off ระหว่างความเร็วกับความนิ่ง · 4/5 ≈ 20 วิ ยอมรับได้สำหรับกิจกรรมระดับนาที และกันเดินผ่านกล้องได้ · ค่าอยู่ใน `Config` ปรับได้จากผลทดสอบจริง
-
-**Q: นอนแต่ตรวจเจอหลัง 20 นาที เวลานอนผิด 20 นาทีไหม?**
-A: ไม่ เราย้อนเวลาเริ่มไปที่ขยับครั้งสุดท้าย ถ้า event ก่อนหน้าส่งไปแล้วจะส่ง revision ใหม่ ผู้รับเก็บ rev สูงสุด
-
-**Q: QoS 1 ส่งซ้ำได้ เวลาไม่บวกซ้ำเหรอ?**
-A: ทุกข้อความมี (node_id, boot_id, seq) และ event มี event_id + event_rev ผู้รับ upsert ไม่ใช่ append
-
-**Q: ทดสอบกฎยังไง?**
-A: rules เป็น C++ ล้วน รับเวลาเป็นพารามิเตอร์ → native unit test 23 ข้อบนคอม (`pio test -e native_win`) ครอบคลุม anti-flicker, multitask, backdate, private, alerts, restore หลังรีบูต
-
-**Q: Scalability?**
-A: ทุกข้อความมี `node_id` gw1 แยกตาม node · เพิ่มเตียง/กล้องตัวที่สองได้โดยไม่เปลี่ยน format
-
-**Q: Security?**
-A: gw1 → NETPIE ใช้ TLS (E5) · Mosquitto มี username/password ปิด anonymous · ESP-NOW เข้ารหัส (LMK/PMK อยู่ใน config ไม่ push)
-
-**Q: ข้อจำกัดที่รู้?**
-A: rules ต้องมีเวลา NTP ก่อน · event ที่ held ตอนไฟดับหายได้ ≤ 1 นาที · แก้ย้อนหลังได้ 8 event ล่าสุด · threshold ต้อง calibrate กับห้องจริง (ดู `rules.md` ข้อ 8)
-
----
-
-## 9. คำสั่งที่ใช้โชว์ตอน demo
+## 8. คำสั่งที่ใช้โชว์ตอน demo
 
 รัน unit test:
 ```powershell
