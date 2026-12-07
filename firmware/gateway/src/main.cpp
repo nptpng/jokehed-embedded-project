@@ -14,6 +14,7 @@
 #include <MQTT.h>              // 256dpi/MQTT (lwmqtt): publish QoS 1 + รอ PUBACK ได้
 #include <LittleFS.h>
 #include <ESP32Servo.h>
+#include <Preferences.h>       // dial: remember the last needle angle over a reboot
 #include <ArduinoJson.h>
 #include <time.h>
 #include <sys/time.h>
@@ -101,8 +102,11 @@ static_assert(sizeof(LINK_LMK) - 1 == 16, "LINK_LMK ต้องยาว 16 ต
   #define DIAL_REVERSED 0         // 1 = servo turns the other way to the dial labels → send 180 - angle (set in config.h)
 #endif
 #ifndef SERVO_PWM_OFF_MS
-  #define SERVO_PWM_OFF_MS 1000   // M7 safety
+  #define SERVO_PWM_OFF_MS 1000   // M7 safety: PWM off this long after the LAST step of a move
 #endif
+#ifndef DIAL_STEP_DEG
+  #define DIAL_STEP_DEG 5         // 7 Dec: the needle moves in small steps (5 deg per 60 ms io tick = about 80 deg/s).
+#endif                            // A direct 150 deg jump made the SG90 on USB 5 V lose its position and run to the end stop.
 #ifndef DESK_THRESHOLD_CM
   #define DESK_THRESHOLD_CM 80
 #endif
@@ -319,12 +323,16 @@ static void updatePrivacyButton() {
 
 // ════════════════════ 6. DIAL (servo) ════════════════════
 static Servo    servo;
-static bool     servoOn   = false;
-static uint32_t servoOnAt = 0;
-static int8_t   dialGroup = -1;       // กลุ่มที่เข็มชี้อยู่ (-1 = ยังไม่เคยขยับตั้งแต่บูต)
+static Preferences dialPrefs;
+static bool     servoOn    = false;
+static uint32_t servoOnAt  = 0;
+static int8_t   dialGroup  = -1;      // กลุ่มที่เข็มชี้อยู่ (-1 = ยังไม่เคยขยับตั้งแต่บูต)
+static int16_t  dialAngle  = -1;      // มุมที่ส่งให้ servo ล่าสุด (-1 = ยังไม่ได้โหลดจาก flash)
+static int16_t  dialTarget = -1;      // มุมปลายทาง · เดินไปทีละ DIAL_STEP_DEG ต่อรอบ io (60 ms)
 
 // คิวเข็มส่ง "กลุ่ม" (0–5) ไม่ใช่กิจกรรม · 6 มุม 15°–165° อยู่ใน rules.cpp (groupAngle)
 // ขยับเฉพาะตอนกลุ่มเปลี่ยน: กิจกรรมเปลี่ยนแต่อยู่กลุ่มเดิม (เช่น reading → work) เข็มไม่ต้องสั่น
+// 7 ธ.ค.: ไม่กระโดดไปมุมใหม่ทีเดียว (กระแสพุ่ง → SG90 หลุดตำแหน่ง) แต่ตั้งเป้าไว้ แล้ว dialStep() เดินไปทีละน้อย
 static void dialMoveTo(uint8_t g) {
   if (g >= (uint8_t)Group::Count) g = (uint8_t)Group::Other;
   if ((int8_t)g == dialGroup) {
@@ -333,16 +341,32 @@ static void dialMoveTo(uint8_t g) {
   dialGroup = (int8_t)g;
   int angle = daydial::groupAngle((Group)g);   // มุมบนหน้าปัด (15 = sleep ซ้ายสุด)
   if (DIAL_REVERSED) angle = 180 - angle;      // servo ติดกลับด้าน → กลับมุมที่ส่งจริง
+  if (dialAngle < 0) {                         // ครั้งแรกหลังบูต: เริ่มจากมุมที่จำไว้ใน flash (ไม่มี = กลางหน้าปัด)
+    dialPrefs.begin("dial", false);
+    dialAngle = constrain((int)dialPrefs.getShort("angle", 90), 0, 180);
+  }
+  dialTarget = angle;
+  Serial.printf("[Dial] → %s (%d° จาก %d°)\n", daydial::groupName((Group)g), angle, dialAngle);
+}
+
+// เรียกทุกรอบ io (60 ms): เดินเข้าหาเป้าทีละ DIAL_STEP_DEG · ถึงแล้วจำมุมลง flash
+static void dialStep(uint32_t now) {
+  if (dialTarget < 0 || dialAngle == dialTarget) return;
+  int diff = dialTarget - dialAngle;
+  if (abs(diff) <= DIAL_STEP_DEG) dialAngle = dialTarget;
+  else dialAngle += (diff > 0) ? DIAL_STEP_DEG : -DIAL_STEP_DEG;
   if (!servoOn) servo.attach(PIN_SERVO);
-  servo.write(angle);
+  servo.write(dialAngle);
   servoOn = true;
-  servoOnAt = millis();
-  Serial.printf("[Dial] → %s (%d°)\n", daydial::groupName((Group)g), angle);
+  servoOnAt = now;                             // นับ PWM-off ใหม่จากก้าวล่าสุด
+  if (dialAngle == dialTarget) dialPrefs.putShort("angle", dialAngle);
 }
 
 static void dialAutoOff(uint32_t now) {
   if (servoOn && now - servoOnAt >= SERVO_PWM_OFF_MS) {
     servo.detach();
+    pinMode(PIN_SERVO, OUTPUT);                // ขาไม่ลอยหลังตัด PWM (ไม่มีพัลส์ = servo ปล่อยแรง)
+    digitalWrite(PIN_SERVO, LOW);
     servoOn = false;
   }
 }
@@ -378,6 +402,7 @@ static void ioTask(void*) {
 
     uint8_t act;
     while (xQueueReceive(dialQueue, &act, 0) == pdTRUE) dialMoveTo(act);
+    dialStep(now);
     dialAutoOff(now);
   }
 }

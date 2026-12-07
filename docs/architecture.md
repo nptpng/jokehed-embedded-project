@@ -62,7 +62,7 @@ Sensor types (M1): LDR, ultrasonic (gw1) · vibration, IR (bed1) · camera (cam1
   6 Dec: changed from YOLOv8n / 0.5, because v8n often missed the book, keyboard and phone, and a book in front of the body put `person` under 0.5. The 4-of-5 anti-flicker stops single wrong labels.
 - **Real-time decision:** `firmware/gateway/src/rules.*` on gw1 combines labels + bed1 + pc1 + its own LDR/ultrasonic,
   changes activity when 4 of the last 5 results agree, ignores activities < 1 min, and moves the servo at once
-  (PWM off after 1 s). The laptop never moves the dial; it only sends labels and categories.
+  (the needle moves in 5° steps, about 80°/s, and the PWM goes off 1 s after the last step; 7 Dec: a direct 150° jump made the SG90 lose its position). The laptop never moves the dial; it only sends labels and categories.
 - **Timer:** gw1 closes one event per activity (`start`, `end`, `duration_s`), back-dates sleep, keeps today's totals.
 
 ## Failure behaviour
