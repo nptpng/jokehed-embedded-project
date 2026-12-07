@@ -1153,7 +1153,7 @@ static void setupOta() {
     esp_task_wdt_add(nullptr);
   });
   ArduinoOTA.begin();
-  Serial.println("[OTA] Ready (hostname: daydial-gw1)");
+  Serial.println("[OTA] Ready (hostname: daydial-gw1) build " __DATE__ " " __TIME__);
 }
 
 static void netTask(void*) {
