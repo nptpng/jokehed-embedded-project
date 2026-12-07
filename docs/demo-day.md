@@ -51,6 +51,10 @@ Paths below start at the repo folder `D:\cedt-things\project-embed\jokehed-embed
 - [ ] Dashboard: gw1 online, light and distance values change.
 - [ ] Viewer window: a `person` box on you.
 - [ ] Telegram: `/status` or `/today` answers.
+- [ ] Telegram bot: start `telegram_bot.py` **after** the hotspot is up at this place. If it ran while the laptop
+      moved, stop it and start it again (7 Dec: the first alert after a move was lost with no error).
+- [ ] Alerts: each alert type comes at most **once per 30 minutes**. To start the timers from zero before the demo,
+      press **EN** on gw1 once and restart the bot.
 - [ ] Needle: moves slowly to a new label once (for example cup → Eat) and stays there.
 - [ ] Red LED off (on = gw1 offline or private mode).
 
@@ -83,6 +87,7 @@ Do step 7 only if all other steps went well. If not, show the 28-minute recovery
 | Needle does not move, no sound | Servo wire loose: press in orange → D13, red → 5 V rail, brown → GND. |
 | Needle does not move, clicking sound | Bad contact on the servo power. Move the wire a little, then tape it. |
 | Telegram command gives no answer | A second bot copy is running somewhere. Stop it; restart `telegram_bot.py`. |
+| gw1 shows `[alert] ... OK` but no Telegram message | Restart `telegram_bot.py` (dead connection after a network change). A second alert of the same type needs 30 min or a gw1 + bot restart. |
 | "Dark" is wrong in the new room | Limit = `LDR_DARK_THRESHOLD` in gw1 `config.h` (needs a reflash; decide the day before). |
 | Nothing works | Play the backup video; show the dashboard history and `docs/metrics/results.md`. |
 
