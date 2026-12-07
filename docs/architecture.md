@@ -1,6 +1,6 @@
 # DayDial — System architecture
 
-Owner: Pornpipat Onchum · v1.4 · 17 Nov 2026
+Owner: Pornpipat Onchum · v1.4 · 17 Nov 2026 · diagram updated 8 Dec 2026 (ESP-NOW is the main bed1 path; light sensor = LDR + 10 kΩ)
 Message details (topics, JSON, rules): [`message-format.md`](message-format.md) · Step-by-step flow: [`data-flow.md`](data-flow.md) ·
 Why we changed from the proposal: [`change-esp32-cam.md`](change-esp32-cam.md)
 
@@ -13,7 +13,7 @@ flowchart LR
     end
     subgraph clock["Clock box on the desk"]
         cam1["cam1 · ESP32-CAM<br/>OV2640 camera"]
-        gw1["gw1 · ESP32<br/>KY-018 LDR · HC-SR04 ultrasonic<br/>rules + timer (C++)"]
+        gw1["gw1 · ESP32<br/>LDR + 10 kΩ · HC-SR04 ultrasonic<br/>rules + timer (C++)"]
         servo["SG90 servo dial<br/>6 groups"]
         ui["Privacy button · red LED"]
     end
@@ -27,8 +27,8 @@ flowchart LR
     dash["NETPIE dashboard"]
     phone["User's phone · Telegram"]
 
-    bed1 -->|daydial/node/bed1| broker
-    bed1 -.->|ESP-NOW backup| gw1
+    bed1 -->|ESP-NOW · encrypted · ACK + retry · main path| gw1
+    bed1 -.->|daydial/node/bed1 · only if BED1_USE_MQTT 1| broker
     cam1 -->|HTTP /capture JPEG, every 5 s, room only| yolo
     yolo -->|daydial/node/cam1 labels| broker
     pc -->|daydial/pc/pc1| broker

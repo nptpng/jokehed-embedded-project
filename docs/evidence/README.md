@@ -1,7 +1,9 @@
 # docs/evidence — problem evidence
 
-**Owner: Napatpong** · Push: by 17 Nov
+**Owner: Napatpong** · Updated 8 Dec 2026
 
-- Interview summary of the 5 members (5 questions each), as numbers where possible.
-- Screen Time summary: 7 days per member. Remove names, app lists and anything private before you push.
-  Push numbers or cropped charts only.
+| File | What |
+|---|---|
+| `problem-evidence.md` | TikTok time on one day and the weekly average: guess vs real for 5 members (P1–P5), and a 6-question interview |
+
+Only numbers are here. Names, screenshots and app lists are private and are not in the repo.
