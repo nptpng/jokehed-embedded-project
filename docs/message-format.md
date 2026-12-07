@@ -1,7 +1,7 @@
 # DayDial MQTT message format · v1.4
 
 อัปเดต 17 พ.ย. 2026 (v1.3 ตาม handoff ชุดใหม่ · v1.4 หลังรีวิวและเทียบโค้ด gw1 ของ Phonlaphat) · เจ้าของ Pornpipat Onchum  
-[README](../README.md) · [Data flow](data-flow.md) · [Architecture](architecture.md) · [Handoffs](handoff/README.md)
+[README](../README.md) · [Data flow](data-flow.md) · [Architecture](architecture.md)
 
 > **สถานะ: ร่างสำหรับล็อก อ. 17 พ.ย.** — เจ้าของแต่ละฝั่งตอบ OK ในแชตทีมแล้วจึงถือว่าล็อก ไฟล์นี้**ใช้แทนตัวอย่าง JSON** ใน `README.md` และ `docs/handoff/README.md`
 

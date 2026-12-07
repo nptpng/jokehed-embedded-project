@@ -1,6 +1,6 @@
 # firmware/node — bed1 (ESP32 at the bed)
 
-**Owner: Mewatee** · Handoff: [`docs/handoff/01-mewatee-sensor-node.md`](../../docs/handoff/01-mewatee-sensor-node.md)
+**Owner: Mewatee**
 · Link to gw1: [`docs/node-rtos.md`](../../docs/node-rtos.md) and [`docs/message-format.md`](../../docs/message-format.md) section 3.1
 
 bed1 reads KY-002 vibration (GPIO 4, ISR), KY-032 IR (GPIO 5, read each 20 ms), shower button (GPIO 21, ISR) and sends

@@ -6,8 +6,7 @@ A desk clock with a camera and AI finds what the user is doing (reading, gaming,
 counts the time of each activity, points a servo dial at the current activity, uploads events to the cloud,
 shows a daily summary on a dashboard and sends Telegram alerts.
 
-> **Team: read this file first.** Then read your own handoff in [`docs/handoff/`](docs/handoff/README.md).
-> Every folder has a short `README.md` that says **who pushes what** in that folder.
+> Every folder has a short `README.md` that says what is in it and who owns it. The index of all documents is [`docs/README.md`](docs/README.md).
 
 ## Team
 
@@ -42,8 +41,7 @@ shows a daily summary on a dashboard and sends Telegram alerts.
 | YOLOv8s time for one picture | mean 74.8 ms (min 48, max 161, n = 1,269) | — |
 
 Details: [`docs/metrics/results.md`](docs/metrics/results.md) · all 37 test cases and the test log: [`docs/test-plan.md`](docs/test-plan.md) ·
-problem evidence: [`docs/evidence/problem-evidence.md`](docs/evidence/problem-evidence.md) · FreeRTOS tasks of bed1: [`docs/node-rtos.md`](docs/node-rtos.md) ·
-demo steps: [`docs/demo-day.md`](docs/demo-day.md).
+problem evidence: [`docs/evidence/problem-evidence.md`](docs/evidence/problem-evidence.md) · FreeRTOS tasks of bed1: [`docs/node-rtos.md`](docs/node-rtos.md).
 
 ## System
 

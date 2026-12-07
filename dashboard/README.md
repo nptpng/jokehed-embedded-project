@@ -1,6 +1,6 @@
 # dashboard — NETPIE dashboard
 
-**Owner: Narawin** · Handoff: [`docs/handoff/03-narawin-dashboard.md`](../docs/handoff/03-narawin-dashboard.md)
+**Owner: Narawin**
 
 ## Put here
 ```

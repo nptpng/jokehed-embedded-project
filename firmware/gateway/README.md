@@ -1,9 +1,9 @@
 # firmware/gateway — gw1 (ESP32 in the clock)
 
-| Part | Owner | Handoff |
-|---|---|---|
-| Everything except `rules.*` and `test/` | **Phonlaphat** | [`02-phonlaphat-gateway-cloud.md`](../../docs/handoff/02-phonlaphat-gateway-cloud.md) |
-| `src/rules.h`, `src/rules.cpp`, `test/` | **Pornpipat** | [`04-pornpipat-architect.md`](../../docs/handoff/04-pornpipat-architect.md) |
+| Part | Owner |
+|---|---|
+| Everything except `rules.*` and `test/` | **Phonlaphat** |
+| `src/rules.h`, `src/rules.cpp`, `test/` | **Pornpipat** |
 
 gw1 reads the light sensor (bare LDR + 10 kΩ on GPIO 35 since 6 Dec, `PIN_LDR 35` in config.h; was KY-018 on GPIO 34) and ultrasonic (TRIG 12, ECHO 14 via 1 kΩ/2 kΩ divider), receives bed1 over
 **ESP-NOW** (`espnow_link.*`, ACK to bed1), subscribes to `daydial/node/cam1`, `daydial/pc/pc1`, `daydial/gw/cmd`, runs the rules + timer, moves the SG90 servo
